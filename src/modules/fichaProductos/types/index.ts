@@ -42,6 +42,13 @@ export interface TipoDocumentoProducto {
   /** Obligatorio en un producto Fruver: false en la Notificación sanitaria. */
   obligatorio_en_fruver: boolean;
   permite_multiples: boolean;
+  /**
+   * Obligatorio pero con botón Eliminar además de Reemplazar: el Análisis de
+   * producto (30-nov-2026). La regla es del backend
+   * (TipoDocumentoProducto::CODIGOS_ELIMINABLES_AUNQUE_OBLIGATORIOS).
+   * Opcional por si la pantalla corre contra un backend anterior.
+   */
+  eliminable_aunque_obligatorio?: boolean;
   requiere_fecha_caducidad: boolean;
 }
 

@@ -186,7 +186,7 @@ function UnDocumentoSubido({
             >
               Reemplazar
             </button>
-            {(!tipo.obligatorio || tipo.permite_multiples) && (
+            {(!tipo.obligatorio || tipo.permite_multiples || tipo.eliminable_aunque_obligatorio) && (
               <button
                 onClick={() => eliminarDoc.mutate(doc.id_documento_producto)}
                 disabled={eliminarDoc.isPending}
