@@ -127,7 +127,11 @@ export function useAnunciosVoz(filasDelDia: HorarioHoy[], vozActiva: boolean) {
       const nombre = fila.nombre_proveedor?.trim();
       if (!nombre) continue; // sin nombre no hay nada que cantar
 
-      frases.push(armarMensaje(normalizarNombreParaVoz(nombre), fila.anden_puerta));
+      // Turnos seguidos (03-dic-2026): los turnos del mismo proveedor que
+      // van en bloque cambian de estado juntos -> la misma frase se dice
+      // una sola vez, no una por turno.
+      const frase = armarMensaje(normalizarNombreParaVoz(nombre), fila.anden_puerta);
+      if (!frases.includes(frase)) frases.push(frase);
     }
 
     anunciar(frases, { alBloquearse: () => setAudioBloqueado(true) });
