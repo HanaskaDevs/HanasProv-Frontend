@@ -127,6 +127,9 @@ function textoAtraso(minutos: number | null): { texto: string; clase: string } {
   if (minutos === null) return { texto: '—', clase: 'text-brand-900/30' };
   if (minutos <= -1) return { texto: `${Math.abs(minutos)} min antes`, clase: 'text-emerald-700' };
   if (minutos === 0) return { texto: 'a la hora', clase: 'text-emerald-700' };
+  // Margen de puntualidad (03-dic-2026, regla del backend): hasta 10 min
+  // tarde todavía cuenta como a tiempo, así que va en verde.
+  if (minutos <= 10) return { texto: `+${minutos} min`, clase: 'text-emerald-700' };
   if (minutos <= 15) return { texto: `+${minutos} min`, clase: 'text-amber-700' };
   return { texto: `+${minutos} min`, clase: 'text-brand-wine font-medium' };
 }
