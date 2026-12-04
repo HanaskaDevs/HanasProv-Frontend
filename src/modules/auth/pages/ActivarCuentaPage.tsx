@@ -10,6 +10,13 @@ import Input from '../../../shared/components/Input';
 import Button from '../../../shared/components/Button';
 import RequisitosPassword from '../../../shared/components/RequisitosPassword';
 import { passwordSegura } from '../../../shared/utils/reglasPassword';
+import {
+  filtrarAlEscribir,
+  identificacionValida,
+  LARGO_MAXIMO_INTERNACIONAL,
+  mensajeIdentificacion,
+  normalizarIdentificacion,
+} from '../../../shared/utils/identificacionProveedor';
 
 const schema = z
   .object({
@@ -42,6 +49,9 @@ const schema = z
     // campos que ni siquiera ve. La exigencia real se aplica más abajo,
     // cuando corresponde, y el backend la vuelve a validar igual.
     ruc: z.string().optional(),
+    // Proveedor de importaciones (04-dic-2026): con la casilla marcada, el
+    // RUC pasa a ser la identificación de su país (letras y números).
+    es_internacional: z.boolean().optional(),
     razon_social: z.string().optional(),
     // ^ La exigencia real de estos dos (y su formato) se comprueba en
     //   irSiguiente(), porque solo aplican si el servidor dijo que es un
@@ -112,6 +122,7 @@ export default function ActivarCuentaPage() {
     trigger,
     setError,
     getValues,
+    setValue,
     watch,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
@@ -121,6 +132,8 @@ export default function ActivarCuentaPage() {
       codigo: searchParams.get('codigo') ?? '',
     },
   });
+
+  const esInternacional = Boolean(watch('es_internacional'));
 
   async function irSiguiente() {
     const camposPorPaso: Record<number, (keyof FormValues)[]> = {
@@ -169,7 +182,8 @@ export default function ActivarCuentaPage() {
     // el comentario del schema), así que su obligatoriedad se comprueba acá,
     // solo cuando el servidor dijo que corresponden.
     if (paso === 2 && pideDatosProveedor) {
-      const ruc = getValues('ruc')?.trim() ?? '';
+      const internacional = Boolean(getValues('es_internacional'));
+      const ruc = normalizarIdentificacion(getValues('ruc'), internacional);
       const razonSocial = getValues('razon_social')?.trim() ?? '';
       let hayError = false;
 
@@ -177,8 +191,8 @@ export default function ActivarCuentaPage() {
       // sea número mientras se escribe, pero eso no cubre un pegado ni el
       // autocompletado del navegador, y un RUC de 13 letras llegaba a
       // guardarse en la ficha.
-      if (!/^\d{13}$/.test(ruc)) {
-        setError('ruc', { message: 'El RUC debe tener 13 dígitos, solo números' });
+      if (!identificacionValida(ruc, internacional)) {
+        setError('ruc', { message: mensajeIdentificacion(internacional) });
         hayError = true;
       }
       if (!razonSocial) {
@@ -217,7 +231,11 @@ export default function ActivarCuentaPage() {
         cargo: values.cargo,
         telefono: values.telefono,
         ...(pideDatosProveedor
-          ? { ruc: values.ruc?.trim(), razon_social: values.razon_social?.trim() }
+          ? {
+              ruc: normalizarIdentificacion(values.ruc, Boolean(values.es_internacional)),
+              es_internacional: Boolean(values.es_internacional),
+              razon_social: values.razon_social?.trim(),
+            }
           : {}),
       });
       setExito(true);
@@ -337,14 +355,38 @@ export default function ActivarCuentaPage() {
                     Con estos datos se crea tu ficha de proveedor.
                   </p>
                 </div>
+                {/* Proveedores de importaciones (04-dic-2026): no tienen RUC
+                    ecuatoriano. Sin la casilla, todo sigue igual que antes. */}
+                <label
+                  className="flex items-start gap-2 text-sm text-white/90 cursor-pointer select-none"
+                  style={{ textShadow: '0 1px 6px rgba(0,0,0,0.6)' }}
+                >
+                  <input
+                    type="checkbox"
+                    className="mt-0.5 h-4 w-4 accent-brand-yellow"
+                    {...register('es_internacional', {
+                      onChange: (e) => {
+                        // Al cambiar de tipo, lo escrito se adapta al nuevo
+                        // formato (p. ej. se quitan las letras si se desmarca).
+                        setValue('ruc', filtrarAlEscribir(getValues('ruc') ?? '', e.target.checked));
+                      },
+                    })}
+                  />
+                  <span>
+                    Soy proveedor internacional (importaciones)
+                    <span className="block text-xs text-white/60">
+                      Márcalo solo si tu empresa no está en Ecuador y no tiene RUC ecuatoriano.
+                    </span>
+                  </span>
+                </label>
                 <CampoOscuro
-                  label="RUC"
-                  inputMode="numeric"
-                  maxLength={13}
-                  placeholder="13 dígitos, sin guiones"
+                  label={esInternacional ? 'Número de identificación de tu país' : 'RUC'}
+                  inputMode={esInternacional ? 'text' : 'numeric'}
+                  maxLength={esInternacional ? LARGO_MAXIMO_INTERNACIONAL : 13}
+                  placeholder={esInternacional ? 'Letras y números, de 5 a 20 caracteres' : '13 dígitos, sin guiones'}
                   {...register('ruc')}
                   onInput={(e) => {
-                    e.currentTarget.value = SOLO_NUMEROS(e.currentTarget.value);
+                    e.currentTarget.value = filtrarAlEscribir(e.currentTarget.value, esInternacional);
                   }}
                   error={errors.ruc?.message}
                 />

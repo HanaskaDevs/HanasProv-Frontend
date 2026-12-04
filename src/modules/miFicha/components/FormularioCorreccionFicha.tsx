@@ -18,6 +18,7 @@ import { enfocarPrimerCampoConError } from '../utils/enfocarCampo';
 import { soloDigitos } from '../utils/telefono';
 import type { FichaProveedor } from '../types';
 import { aMayusculas, PLACEHOLDER_NOMBRE_COMERCIAL } from '../utils/nombresProveedor';
+import { identificacionValida, mensajeIdentificacion } from '../../../shared/utils/identificacionProveedor';
 
 const requerido = (mensaje = 'Requerido') => z.string().min(1, mensaje);
 const correoRequerido = z.string().min(1, 'Requerido').email('Correo inválido');
@@ -25,8 +26,12 @@ const correoRequerido = z.string().min(1, 'Requerido').email('Correo inválido')
 // Mismo esquema que el formulario normal: los campos bloqueados nunca
 // cambian (ya venían válidos), así que solo el que el proveedor edite de
 // verdad necesita pasar su propia regla.
-const schema = z.object({
-  ruc: z.string().length(13, 'El RUC debe tener 13 dígitos'),
+//
+// El formato del RUC depende de si es proveedor internacional (04-dic-2026):
+// en esta pantalla eso no cambia, así que el esquema se arma con el tipo ya
+// guardado en la ficha.
+const crearSchema = (internacional: boolean) => z.object({
+  ruc: z.string().refine((v) => identificacionValida(v, internacional), mensajeIdentificacion(internacional)),
   clase_contribuyente: requerido(),
   razon_social: requerido(),
   // Opcional: si no tiene, el backend guarda la razón social.
@@ -50,7 +55,7 @@ const schema = z.object({
   telefono_contabilidad: requerido(),
 });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof crearSchema>>;
 
 function aTexto(valor: string | number | null | undefined): string {
   return valor === null || valor === undefined ? '' : String(valor);
@@ -164,7 +169,7 @@ export default function FormularioCorreccionFicha({
     handleSubmit,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(crearSchema(Boolean(ficha.seccion_1.es_internacional))),
     defaultValues: {
       ruc: aTexto(ficha.seccion_1.ruc),
       clase_contribuyente: aTexto(ficha.seccion_1.clase_contribuyente),
@@ -319,7 +324,7 @@ export default function FormularioCorreccionFicha({
       <section className="space-y-1.5">
         <h3 className="font-display text-xs font-bold text-brand-900 uppercase tracking-wide">Datos generales</h3>
         <div className="grid grid-cols-2 gap-x-10 gap-y-3">
-          <Campo campo="ruc" label="RUC" />
+          <Campo campo="ruc" label={ficha.seccion_1.es_internacional ? 'Número de identificación' : 'RUC'} />
           <Controller
             name="clase_contribuyente"
             control={control}

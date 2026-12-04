@@ -1,4 +1,4 @@
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useForm, useWatch } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useState } from 'react';
@@ -18,12 +18,23 @@ import { mensajeDeError } from '../utils/mensajeDeError';
 import { soloDigitos } from '../utils/telefono';
 import { aMayusculas, PLACEHOLDER_NOMBRE_COMERCIAL } from '../utils/nombresProveedor';
 import type { FichaProveedor, Seccion1Data } from '../types';
+import {
+  filtrarAlEscribir,
+  identificacionValida,
+  LARGO_MAXIMO_INTERNACIONAL,
+  mensajeIdentificacion,
+  normalizarIdentificacion,
+} from '../../../shared/utils/identificacionProveedor';
 
 const requerido = (mensaje = 'Requerido') => z.string().min(1, mensaje);
 const correoRequerido = z.string().min(1, 'Requerido').email('Correo inválido');
 
 const schema = z.object({
-  ruc: z.string().length(13, 'El RUC debe tener 13 dígitos'),
+  // El formato depende de la casilla de proveedor internacional, así que
+  // se comprueba aparte (rucConFormato), no en el esquema: un refine del
+  // objeto no corre mientras falten campos de los otros pasos.
+  ruc: requerido(),
+  es_internacional: z.boolean(),
   clase_contribuyente: requerido(),
   razon_social: requerido(),
   // Opcional: si no tiene, el backend guarda la razón social.
@@ -165,11 +176,14 @@ export default function InformacionProveedorForm({
     handleSubmit,
     trigger,
     setValue,
+    setError,
+    getValues,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       ruc: aTexto(datosIniciales.ruc),
+      es_internacional: Boolean(datosIniciales.es_internacional),
       clase_contribuyente: aTexto(datosIniciales.clase_contribuyente),
       razon_social: aTexto(datosIniciales.razon_social),
       nombre_comercial: aTexto(datosIniciales.nombre_comercial),
@@ -195,8 +209,18 @@ export default function InformacionProveedorForm({
     },
   });
 
+  const esInternacional = useWatch({ control, name: 'es_internacional' });
+
+  /** Formato del RUC / identificación según la casilla. Marca el error si no cumple. */
+  function rucConFormato(): boolean {
+    const internacional = getValues('es_internacional');
+    if (identificacionValida(getValues('ruc'), internacional)) return true;
+    setError('ruc', { message: mensajeIdentificacion(internacional) });
+    return false;
+  }
+
   async function irASiguiente() {
-    const valido = await trigger(CAMPOS_DATOS_GENERALES);
+    const valido = (await trigger(CAMPOS_DATOS_GENERALES)) && rucConFormato();
 
     if (valido) {
       onIrAPaso(2);
@@ -249,9 +273,15 @@ export default function InformacionProveedorForm({
       return;
     }
 
+    if (!rucConFormato()) {
+      onIrAPaso(1);
+      return;
+    }
+
     try {
       const payload = {
         ...values,
+        ruc: normalizarIdentificacion(values.ruc, values.es_internacional),
         latitud: values.latitud ? Number(values.latitud) : null,
         longitud: values.longitud ? Number(values.longitud) : null,
       } as Partial<Seccion1Data>;
@@ -269,7 +299,27 @@ export default function InformacionProveedorForm({
       {subPaso === 1 && (
         <>
           <div className="grid grid-cols-2 gap-x-10 gap-y-3">
-            <CampoFicha label="RUC" {...register('ruc')} error={errors.ruc?.message} />
+            <div className="space-y-1.5">
+              <CampoFicha
+                label={esInternacional ? 'Número de identificación' : 'RUC'}
+                maxLength={esInternacional ? LARGO_MAXIMO_INTERNACIONAL : 13}
+                {...register('ruc', {
+                  onChange: (e) => setValue('ruc', filtrarAlEscribir(e.target.value, getValues('es_internacional'))),
+                })}
+                error={errors.ruc?.message}
+              />
+              {/* Proveedores de importaciones (04-dic-2026). */}
+              <label className="flex items-center gap-2 text-xs text-brand-900/70 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  className="h-4 w-4 accent-brand-700"
+                  {...register('es_internacional', {
+                    onChange: (e) => setValue('ruc', filtrarAlEscribir(getValues('ruc'), e.target.checked)),
+                  })}
+                />
+                Proveedor internacional (importaciones, sin RUC ecuatoriano)
+              </label>
+            </div>
             <Controller
               name="clase_contribuyente"
               control={control}

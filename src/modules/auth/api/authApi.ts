@@ -53,6 +53,8 @@ export async function activarCuenta(payload: {
   telefono?: string;
   /** Solo para usuarios proveedor en su primera activación. */
   ruc?: string;
+  /** Proveedor de importaciones: su "ruc" es la identificación de su país. */
+  es_internacional?: boolean;
   razon_social?: string;
 }): Promise<{ message: string }> {
   const { data } = await apiClient.post('/auth/activar-cuenta', payload);

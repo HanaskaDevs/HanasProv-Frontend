@@ -1,6 +1,8 @@
 // src/modules/miFicha/types/index.ts
 export interface Seccion1Data {
   ruc: string | null;
+  /** Proveedor de importaciones (04-dic-2026): "ruc" es la identificación de su país. */
+  es_internacional?: boolean;
   clase_contribuyente: string | null;
   razon_social: string | null;
   nombre_comercial: string | null;
