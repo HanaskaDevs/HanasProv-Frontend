@@ -20,14 +20,19 @@ export interface EntregaHistorial {
   /** Salida PROGRAMADA del calendario. El portal no registra la salida real. */
   hora_salida: string | null;
   /**
-   * Hora real del ingreso a bodega en SIGH (desde el 12-nov). En SIGH el
-   * ingreso y el cierre del pedido son el mismo acto, así que
-   * hora_entregado coincide con esta.
+   * Recepción = primer producto registrado en bodega; hora_entregado =
+   * cierre de la recepción (desde el 12-nov). Ver segundos_recepcion.
    */
   hora_recepcion: string | null;
   hora_entregado: string | null;
   /** Minutos desde que llegó hasta que lo recibieron. Negativo = el arribo se marcó tarde. */
   minutos_espera: number | null;
+  /**
+   * Tiempo de recepción (04-dic-2026): segundos del primer producto
+   * registrado al cierre. Muchas veces es menos de un minuto porque se
+   * registra todo al final del conteo. null = no se puede saber.
+   */
+  segundos_recepcion: number | null;
   nro_documento_bc: string | null;
   /**
    * Rechazado_No_Llego / Rechazado_Atrasado desde el 25-nov-2026: las citas
@@ -60,6 +65,8 @@ export interface ResumenProveedor {
   recibidas: number;
   /** Promedio de minutos entre la llegada y la recepción (solo esperas >= 0). */
   espera_promedio: number | null;
+  /** Promedio del tiempo de recepción, en minutos. */
+  recepcion_promedio: number | null;
 }
 
 export interface HistorialProveedores {
