@@ -12,6 +12,8 @@ const ESTILOS: Record<EstadoHorario, string> = {
   En_Recepcion: 'bg-emerald-800/15 text-emerald-900',
   Recibido: 'bg-emerald-100 text-emerald-700',
   No_Llego: 'bg-brand-900/8 text-brand-900/60',
+  // Gris claro: no es una falta, ese día no tenía nada que entregar.
+  Sin_Pedido: 'bg-slate-100 text-slate-500',
 };
 
 export default function BadgeEstadoHorario({ estado }: { estado: EstadoHorario }) {

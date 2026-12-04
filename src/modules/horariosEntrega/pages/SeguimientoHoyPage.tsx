@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../auth/hooks/useAuth';
 import * as horariosEntregaApi from '../api/horariosEntregaApi';
@@ -10,6 +10,7 @@ import Modal from '../../../shared/components/Modal';
 import RoleRoute from '../../../routes/RoleRoute';
 import BadgeEstadoHorario from '../components/BadgeEstadoHorario';
 import EtiquetaFueraPlanificacion from '../components/EtiquetaFueraPlanificacion';
+import BarraBusqueda from '../../../shared/components/BarraBusqueda';
 
 /** Refresca solo: Atrasado/Rechazado/En_Recepcion/Recibido se calculan o
  *  llegan solos (SIGH), así que sin recargar la página el estado igual
@@ -17,6 +18,32 @@ import EtiquetaFueraPlanificacion from '../components/EtiquetaFueraPlanificacion
 const INTERVALO_REFRESCO_MS = 20_000;
 
 type TipoAccion = 'arribo' | 'solicitar-aprobacion';
+
+/** Mínimo de letras para buscar: con una sola salen casi todos. */
+const MINIMO_BUSQUEDA = 2;
+
+/** Sin tildes ni mayúsculas: "Pesquera" encuentra "PESQUERA", "Maria" encuentra "MARÍA". */
+function normalizarTexto(texto: string | null | undefined): string {
+  return (texto ?? '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+/** Bodegas de las órdenes que el proveedor entrega hoy (04-dic-2026). */
+function ChipsBodegas({ bodegas }: { bodegas?: string[] }) {
+  if (!bodegas || bodegas.length === 0) return null;
+  return (
+    <span className="inline-flex flex-wrap gap-1">
+      {bodegas.map((b) => (
+        <span key={b} className="text-[10px] font-semibold px-1.5 py-0.5 rounded bg-brand-700/10 text-brand-800 whitespace-nowrap">
+          {b}
+        </span>
+      ))}
+    </span>
+  );
+}
 
 interface AccionPendiente {
   tipo: TipoAccion;
@@ -96,6 +123,11 @@ function FilaSeguimiento({
             <EtiquetaFueraPlanificacion />
           </span>
         )}
+        {horario.bodegas && horario.bodegas.length > 0 && (
+          <div className="mt-1">
+            <ChipsBodegas bodegas={horario.bodegas} />
+          </div>
+        )}
       </td>
       <td className="py-2.5 px-2 text-brand-900/60">
         {CLASIFICACIONES.find((c) => c.valor === horario.clasificacion)?.etiqueta}
@@ -148,14 +180,89 @@ function TarjetaSeguimiento({
         </div>
       </div>
 
+      {horario.bodegas && horario.bodegas.length > 0 && (
+        <p className="text-xs text-brand-900/50 flex items-center gap-1.5">
+          Bodega: <ChipsBodegas bodegas={horario.bodegas} />
+        </p>
+      )}
+
       {horario.nro_documento_bc && (
         <p className="text-xs text-brand-900/50">
           Documento BC: <span className="font-mono">{horario.nro_documento_bc}</span>
         </p>
       )}
 
+      {horario.estado === 'Sin_Pedido' && (
+        <p className="text-xs text-brand-900/50 italic">Hoy no tiene órdenes de compra para entregar.</p>
+      )}
+
       <BotonesAccion horario={horario} onPedirConfirmacion={onPedirConfirmacion} compacto={false} />
     </div>
+  );
+}
+
+/**
+ * Resultado del buscador (04-dic-2026, pedido del usuario): al llegar un
+ * proveedor, el Guardia lo busca y ve TODOS sus ingresos de hoy juntos,
+ * de todas las clasificaciones y bodegas, incluidos los ya recibidos. Así,
+ * si entrega el mismo día en dos almacenes, no se le pasa ninguno.
+ */
+function GrupoProveedorBusqueda({
+  ingresos,
+  onPedirConfirmacion,
+}: {
+  ingresos: HorarioHoy[];
+  onPedirConfirmacion: (accion: AccionPendiente) => void;
+}) {
+  const primero = ingresos[0];
+  const bodegas = Array.from(new Set(ingresos.flatMap((i) => i.bodegas ?? []))).sort();
+
+  return (
+    <Card className="p-0 overflow-hidden">
+      <div className="px-4 py-3 border-b border-brand-900/10 bg-brand-900/3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <p className="font-semibold text-brand-900 leading-tight">{primero.nombre_proveedor}</p>
+          {primero.codigo_proveedor && <p className="text-xs text-brand-900/50">{primero.codigo_proveedor}</p>}
+        </div>
+        <div className="flex flex-wrap items-center gap-2 text-xs text-brand-900/60">
+          <span className="font-semibold">
+            {ingresos.length} {ingresos.length === 1 ? 'ingreso' : 'ingresos'} hoy
+          </span>
+          <ChipsBodegas bodegas={bodegas} />
+        </div>
+      </div>
+      <div className="divide-y divide-brand-900/6">
+        {ingresos.map((h) => (
+          <div key={h.id_horario_entrega_proveedor} className="px-4 py-3 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-4">
+            <div className="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 text-sm">
+              <div>
+                <p className="text-[11px] uppercase text-brand-900/40">Llegada</p>
+                <p className="font-semibold tabular-nums">{h.hora_llegada}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase text-brand-900/40">Clasificación</p>
+                <p>{CLASIFICACIONES.find((c) => c.valor === h.clasificacion)?.etiqueta}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase text-brand-900/40">Andén/Puerta</p>
+                <p>{h.anden_puerta ?? '—'}</p>
+              </div>
+              <div>
+                <p className="text-[11px] uppercase text-brand-900/40">Bodega</p>
+                <div>{h.bodegas && h.bodegas.length > 0 ? <ChipsBodegas bodegas={h.bodegas} /> : '—'}</div>
+              </div>
+            </div>
+            <div className="flex items-center justify-between sm:justify-end gap-3">
+              <span className="flex items-center gap-2">
+                <BadgeEstadoHorario estado={h.estado} />
+                {h.fuera_planificacion && <EtiquetaFueraPlanificacion />}
+              </span>
+              <BotonesAccion horario={h} onPedirConfirmacion={onPedirConfirmacion} compacto />
+            </div>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -265,15 +372,49 @@ function ModalConfirmacion({
 
 function SeguimientoContenido() {
   const [tab, setTab] = useState<ClasificacionHorario | 'Todas'>('Todas');
+  const [busqueda, setBusqueda] = useState('');
   const [accionPendiente, setAccionPendiente] = useState<AccionPendiente | null>(null);
   const [errorModal, setErrorModal] = useState<string | null>(null);
   const queryClient = useQueryClient();
+
+  const textoBuscado = normalizarTexto(busqueda);
+  const buscando = textoBuscado.length >= MINIMO_BUSQUEDA;
 
   const { data: horarios, isLoading } = useQuery({
     queryKey: ['horarios-entrega-hoy', tab],
     queryFn: () => horariosEntregaApi.listarHoy(tab === 'Todas' ? undefined : tab),
     refetchInterval: INTERVALO_REFRESCO_MS,
+    enabled: !buscando,
   });
+
+  // Al buscar: todas las clasificaciones y también los ya recibidos, para
+  // que el Guardia vea el día completo del proveedor.
+  const { data: delDia, isLoading: cargandoBusqueda } = useQuery({
+    queryKey: ['horarios-entrega-hoy', 'busqueda'],
+    queryFn: () => horariosEntregaApi.listarHoy(undefined, true),
+    refetchInterval: INTERVALO_REFRESCO_MS,
+    enabled: buscando,
+  });
+
+  const gruposBusqueda = useMemo(() => {
+    if (!buscando) return [];
+    const grupos = new Map<number, HorarioHoy[]>();
+    for (const h of delDia ?? []) {
+      const coincide =
+        normalizarTexto(h.nombre_proveedor).includes(textoBuscado) ||
+        normalizarTexto(h.codigo_proveedor).includes(textoBuscado);
+      if (!coincide) continue;
+      grupos.set(h.id_proveedor, [...(grupos.get(h.id_proveedor) ?? []), h]);
+    }
+    return Array.from(grupos.values())
+      .map((ingresos) => [...ingresos].sort((a, b) => a.hora_llegada.localeCompare(b.hora_llegada)))
+      .sort((a, b) => (a[0].nombre_proveedor ?? '').localeCompare(b[0].nombre_proveedor ?? ''));
+  }, [buscando, delDia, textoBuscado]);
+
+  const pedirConfirmacion = (accion: AccionPendiente) => {
+    setErrorModal(null);
+    setAccionPendiente(accion);
+  };
 
   function cerrarModal() {
     setAccionPendiente(null);
@@ -310,6 +451,31 @@ function SeguimientoContenido() {
         </p>
       </div>
 
+      <BarraBusqueda
+        valor={busqueda}
+        onCambiar={setBusqueda}
+        placeholder="Buscar proveedor por nombre o código…"
+        className="max-w-none sm:max-w-md min-h-11"
+      />
+
+      {buscando ? (
+        cargandoBusqueda ? (
+          <div className="flex justify-center py-12">
+            <Spinner className="h-6 w-6" />
+          </div>
+        ) : gruposBusqueda.length === 0 ? (
+          <Card>
+            <p className="text-sm text-brand-900/60 text-center py-10">Ningún proveedor con ingresos hoy coincide con la búsqueda.</p>
+          </Card>
+        ) : (
+          <div className="space-y-3">
+            {gruposBusqueda.map((ingresos) => (
+              <GrupoProveedorBusqueda key={ingresos[0].id_proveedor} ingresos={ingresos} onPedirConfirmacion={pedirConfirmacion} />
+            ))}
+          </div>
+        )
+      ) : (
+      <>
       <div className="sm:hidden">
         <select
           value={tab}
@@ -368,14 +534,7 @@ function SeguimientoContenido() {
                 </thead>
                 <tbody className="divide-y divide-brand-900/6">
                   {(horarios ?? []).map((h) => (
-                    <FilaSeguimiento
-                      key={h.id_horario_entrega_proveedor}
-                      horario={h}
-                      onPedirConfirmacion={(accion) => {
-                        setErrorModal(null);
-                        setAccionPendiente(accion);
-                      }}
-                    />
+                    <FilaSeguimiento key={h.id_horario_entrega_proveedor} horario={h} onPedirConfirmacion={pedirConfirmacion} />
                   ))}
                 </tbody>
               </table>
@@ -385,17 +544,13 @@ function SeguimientoContenido() {
           <div className="md:hidden space-y-3">
             {(horarios ?? []).map((h) => (
               <Card key={h.id_horario_entrega_proveedor} className="p-0">
-                <TarjetaSeguimiento
-                  horario={h}
-                  onPedirConfirmacion={(accion) => {
-                    setErrorModal(null);
-                    setAccionPendiente(accion);
-                  }}
-                />
+                <TarjetaSeguimiento horario={h} onPedirConfirmacion={pedirConfirmacion} />
               </Card>
             ))}
           </div>
         </>
+      )}
+      </>
       )}
 
       {accionPendiente && (

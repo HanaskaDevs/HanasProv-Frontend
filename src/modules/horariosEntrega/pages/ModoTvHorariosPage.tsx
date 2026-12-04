@@ -33,6 +33,8 @@ const ESTILOS_FILA: Record<EstadoHorario, string> = {
   En_Recepcion: 'bg-emerald-700/15 border-emerald-700/50',
   Recibido: 'border-white/5 opacity-40',
   No_Llego: 'border-white/10',
+  // El backend no manda Sin_Pedido al Modo TV (solo_con_pedidos); va por si acaso.
+  Sin_Pedido: 'border-white/5 opacity-40',
 };
 
 const ESTILOS_CHIP: Record<EstadoHorario, string> = {
@@ -43,6 +45,7 @@ const ESTILOS_CHIP: Record<EstadoHorario, string> = {
   En_Recepcion: 'bg-emerald-700 text-white',
   Recibido: 'bg-emerald-400 text-brand-900',
   No_Llego: 'bg-white/10 text-white/60',
+  Sin_Pedido: 'bg-white/10 text-white/50',
 };
 
 /** Reloj en vivo, para poder comparar a ojo la hora actual contra la

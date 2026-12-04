@@ -64,7 +64,17 @@ export interface HorarioPropio extends HorarioEntrega {
  */
 // No_Llego solo sale en la sección de pedidos fuera de planificación: un
 // turno de un día que ya pasó sin arribo.
-export type EstadoHorario = 'Programado' | 'Atrasado' | 'Rechazado' | 'Arribo' | 'En_Recepcion' | 'Recibido' | 'No_Llego';
+// Sin_Pedido (04-dic-2026): tiene horario hoy pero ninguna orden de compra
+// con entrega hoy; no se lo trata como atrasado, rechazado ni "no llegó".
+export type EstadoHorario =
+  | 'Programado'
+  | 'Atrasado'
+  | 'Rechazado'
+  | 'Arribo'
+  | 'En_Recepcion'
+  | 'Recibido'
+  | 'No_Llego'
+  | 'Sin_Pedido';
 
 export const ESTADOS_HORARIO: Record<EstadoHorario, { etiqueta: string }> = {
   Programado: { etiqueta: 'Programado' },
@@ -74,6 +84,7 @@ export const ESTADOS_HORARIO: Record<EstadoHorario, { etiqueta: string }> = {
   En_Recepcion: { etiqueta: 'En recepción' },
   Recibido: { etiqueta: 'Recibido' },
   No_Llego: { etiqueta: 'No llegó' },
+  Sin_Pedido: { etiqueta: 'Sin orden hoy' },
 };
 
 /** Una ventana de recepción de pedidos fuera de planificación. */
@@ -113,6 +124,12 @@ export interface HorarioHoy extends HorarioEntrega {
   hora_recibido_real: string | null;
   /** true si ya hay una Solicitud_Aprobacion_Arribo Pendiente para hoy (Rechazado esperando a Calidad). */
   tiene_solicitud_pendiente: boolean;
+  /** ¿Tiene orden de compra con entrega hoy? null = no se pudo saber (04-dic-2026). */
+  tiene_pedido_hoy?: boolean | null;
+  /** Bodegas (CD-0001...) de sus órdenes con entrega hoy. */
+  bodegas?: string[];
+  /** Números de sus órdenes con entrega hoy. */
+  pedidos_bc?: string[];
 }
 
 /** Bandeja de Calidad: solicitudes de arribo tardío pendientes de aprobar/rechazar. */
