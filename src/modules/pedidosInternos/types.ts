@@ -44,11 +44,11 @@ export const BODEGAS_PEDIDOS_INTERNOS = ['CD-0001', 'CD-0002', 'CD-0003', 'CD-00
 
 export interface FiltrosPedidosInternos {
   /**
-   * Fecha de ENTREGA esperada. La pantalla la fija siempre en hoy y no se
-   * puede cambiar (decisión del negocio, 1-sep-2026): esta vista es para
-   * saber qué se recibe HOY, no para revisar el histórico. Por eso se
-   * quitaron los filtros «Desde» y «Hasta», que filtraban además por la
-   * fecha de REGISTRO del pedido en BC, no por la de entrega.
+   * Fecha de ENTREGA esperada ("YYYY-MM-DD"). La pantalla arranca en hoy y,
+   * desde el 04-dic-2026 (pedido del usuario), se puede elegir otro día
+   * para ver qué se recibió o qué se va a recibir. Es UNA fecha, no un
+   * rango: los filtros «Desde» y «Hasta» que se quitaron el 1-sep-2026
+   * miraban la fecha de REGISTRO en BC, no la de entrega.
    */
   fecha_recepcion_esperada?: string;
   proveedor?: string;

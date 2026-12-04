@@ -13,6 +13,18 @@ import FilaPedidoInterno from '../components/FilaPedidoInterno';
 
 const PEDIDOS_POR_PAGINA = 20;
 
+/** Hoy en la hora local del navegador ("YYYY-MM-DD"); toISOString daría el día UTC. */
+function hoyLocal(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** "2026-12-04" -> "04/12/2026". */
+function fechaLegible(iso: string): string {
+    const [a, m, d] = iso.split('-');
+    return `${d}/${m}/${a}`;
+}
+
 /** Acento visual por bodega, usando la paleta de marca existente. */
 const ACENTOS: Record<string, { dot: string; borderActivo: string; chipActivo: string }> = {
     'CD-0001': { dot: 'bg-brand-700', borderActivo: 'border-brand-700', chipActivo: 'bg-brand-700 text-white' },
@@ -34,8 +46,10 @@ export default function PedidosInternosPage() {
     const [pagina, setPagina] = useState(1);
     const [expandidos, setExpandidos] = useState<Set<string>>(new Set());
 
-    const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosPedidosInternos>({});
-    const [formFiltros, setFormFiltros] = useState<FiltrosPedidosInternos>({});
+    // La fecha de entrega va siempre (arranca en hoy): el backend también
+    // usa hoy si no llega, pero así la pantalla dice qué día está mirando.
+    const [filtrosAplicados, setFiltrosAplicados] = useState<FiltrosPedidosInternos>(() => ({ fecha_recepcion_esperada: hoyLocal() }));
+    const [formFiltros, setFormFiltros] = useState<FiltrosPedidosInternos>(() => ({ fecha_recepcion_esperada: hoyLocal() }));
 
     const { data, isLoading, isFetching } = useQuery({
         queryKey: ['pedidos-internos-por-bodega', filtrosAplicados],
@@ -86,17 +100,21 @@ export default function PedidosInternosPage() {
     }
 
     function aplicarFiltros() {
-        setFiltrosAplicados(formFiltros);
+        // Sin fecha (campo borrado) se vuelve a hoy: la vista siempre mira un día.
+        setFiltrosAplicados({ ...formFiltros, fecha_recepcion_esperada: formFiltros.fecha_recepcion_esperada || hoyLocal() });
     }
 
     function limpiarFiltros() {
-        setFormFiltros({});
-        setFiltrosAplicados({});
+        const soloHoy = { fecha_recepcion_esperada: hoyLocal() };
+        setFormFiltros(soloHoy);
+        setFiltrosAplicados(soloHoy);
     }
 
-    // La fecha no cuenta como filtro: está siempre puesta, así que si contara,
-    // el botón de «Limpiar» aparecería desde el arranque sin nada que limpiar.
-    const hayFiltrosActivos = !!filtrosAplicados.proveedor || !!filtrosAplicados.producto;
+    const fechaVista = filtrosAplicados.fecha_recepcion_esperada ?? hoyLocal();
+    const esHoy = fechaVista === hoyLocal();
+
+    // La fecha cuenta como filtro solo si no es hoy: hoy es el punto de partida.
+    const hayFiltrosActivos = !!filtrosAplicados.proveedor || !!filtrosAplicados.producto || !esHoy;
 
     return (
         <div className="space-y-4 max-w-6xl mx-auto">
@@ -110,13 +128,20 @@ export default function PedidosInternosPage() {
                     Pedidos por bodega
                 </h1>
                 <p className="text-brand-900/50 text-xs mt-0.5">
-                    Entregas previstas para <strong>hoy</strong>, de todos los proveedores, agrupadas por bodega.
+                    Entregas previstas para <strong>{esHoy ? 'hoy' : `el ${fechaLegible(fechaVista)}`}</strong>, de todos los proveedores, agrupadas por bodega.
                 </p>
             </div>
 
             {/* Filtros */}
             <Card className="p-3.5">
                 <div className="flex items-end gap-3 flex-wrap">
+                    <Input
+                        label="Fecha de entrega"
+                        type="date"
+                        className="py-1.5 w-44"
+                        value={formFiltros.fecha_recepcion_esperada ?? ''}
+                        onChange={(e) => setFormFiltros((f) => ({ ...f, fecha_recepcion_esperada: e.target.value }))}
+                    />
                     <Input
                         label="Proveedor"
                         type="text"
@@ -205,7 +230,7 @@ export default function PedidosInternosPage() {
                         <Card>
                             <p className="text-sm text-brand-900/60 text-center py-10">
                                 {completosOcultos > 0
-                                    ? `Todos los pedidos de ${bodega} de hoy ya están entregados al 100%.`
+                                    ? `Todos los pedidos de ${bodega} ${esHoy ? 'de hoy' : `del ${fechaLegible(fechaVista)}`} ya están entregados al 100%.`
                                     : `No hay pedidos en ${bodega} con los filtros actuales.`}
                             </p>
                         </Card>
