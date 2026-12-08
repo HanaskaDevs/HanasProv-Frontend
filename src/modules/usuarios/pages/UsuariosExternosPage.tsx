@@ -489,6 +489,11 @@ function UsuariosExternosContent() {
                           {u.proveedor?.razon_social ?? (
                             <span className="font-normal text-brand-900/35">Todavía sin ficha</span>
                           )}
+                          {u.es_internacional && (
+                            <span className="ml-2 align-middle rounded-full bg-brand-700/10 px-2 py-0.5 text-[10px] font-medium text-brand-700">
+                              Internacional
+                            </span>
+                          )}
                         </p>
                         <a
                           href={`mailto:${u.email}`}

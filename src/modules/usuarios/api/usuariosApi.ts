@@ -35,6 +35,8 @@ export interface UsuarioExterno {
   requiere_activacion: boolean;
   ultimo_acceso: string | null;
   ficha_completada: boolean;
+  /** La cuenta la marcó el personal interno como proveedor internacional (importaciones). */
+  es_internacional?: boolean;
   proveedor: { id_proveedor: number; razon_social: string; porcentaje_completado_ficha: number } | null;
   rol: { id_rol: number | string; nombre_rol: string } | null;
   fecha_creacion: string;
@@ -96,11 +98,12 @@ export async function listarExternos(): Promise<UsuarioExterno[]> {
 
 export async function crearExterno(
   email: string,
-  idEmpresas: number[]
+  idEmpresas: number[],
+  esInternacional = false
 ): Promise<{ usuario: UsuarioExterno; envio: ResultadoEnvio }> {
   const { data } = await apiClient.post<{ usuario: UsuarioExterno; envio: ResultadoEnvio }>(
     '/usuarios/externos',
-    { email, id_empresas: idEmpresas }
+    { email, id_empresas: idEmpresas, es_internacional: esInternacional }
   );
   return data;
 }
@@ -265,6 +268,8 @@ export interface UsuarioDetalle {
   nombre_completo: string;
   tipo_usuario: 'Interno' | 'Proveedor';
   activo: boolean;
+  /** Solo cuentas de proveedor: la marca la pone el personal interno, no el proveedor. */
+  es_internacional?: boolean;
   empresas: { id_empresa: number; razon_social: string; nombre_comercial: string | null; id_rol: number; nombre_rol: string; bodegas_asignadas: string[] }[];
 }
 
@@ -290,6 +295,16 @@ export async function actualizarRolUsuarioEmpresa(id: number, idEmpresa: number,
 
 export async function actualizarBodegasUsuarioEmpresa(id: number, idEmpresa: number, codigosBodega: string[]): Promise<{ message: string }> {
   const { data } = await apiClient.put(`/usuarios/${id}/empresas/${idEmpresa}/bodegas`, { codigos_bodega: codigosBodega });
+  return data;
+}
+
+/**
+ * Marca o desmarca la cuenta como proveedor internacional. Solo Sistemas o
+ * Admin: así un proveedor nacional no puede declararse extranjero para
+ * saltarse la validación del RUC. El backend actualiza también sus fichas.
+ */
+export async function actualizarInternacionalUsuario(id: number, esInternacional: boolean): Promise<{ message: string }> {
+  const { data } = await apiClient.put(`/usuarios/${id}/internacional`, { es_internacional: esInternacional });
   return data;
 }
 

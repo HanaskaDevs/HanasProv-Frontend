@@ -15,6 +15,7 @@ import {
   actualizarRolUsuarioEmpresa,
   actualizarBodegasUsuarioEmpresa,
   quitarAccesoUsuarioEmpresa,
+  actualizarInternacionalUsuario,
   type UsuarioDetalle,
 } from '../api/usuariosApi';
 
@@ -37,6 +38,7 @@ export default function ModalEditarUsuario({
   const [cargando, setCargando] = useState(true);
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [procesandoEmpresa, setProcesandoEmpresa] = useState<number | null>(null);
+  const [guardandoInternacional, setGuardandoInternacional] = useState(false);
 
   const {
     register,
@@ -101,6 +103,31 @@ export default function ModalEditarUsuario({
     }
   }
 
+  // La marca de internacional la pone el personal interno (el proveedor ya
+  // no puede declararse extranjero). El backend la copia a sus fichas.
+  async function cambiarInternacional(esInternacional: boolean) {
+    setGuardandoInternacional(true);
+    setErrorGeneral(null);
+    try {
+      await actualizarInternacionalUsuario(idUsuario, esInternacional);
+      await cargar();
+      onActualizado();
+    } catch (error) {
+      if (axios.isAxiosError(error) && error.response?.status === 422) {
+        const errores = error.response.data?.errors;
+        setErrorGeneral(
+          (errores ? (Object.values(errores)[0] as string[])?.[0] : null) ??
+            error.response.data?.message ??
+            'No se pudo cambiar la marca de proveedor internacional.'
+        );
+      } else {
+        setErrorGeneral('No tienes permiso o algo falló al cambiar la marca de proveedor internacional.');
+      }
+    } finally {
+      setGuardandoInternacional(false);
+    }
+  }
+
   async function quitarEmpresa(idEmpresa: number) {
     setProcesandoEmpresa(idEmpresa);
     setErrorGeneral(null);
@@ -137,6 +164,24 @@ export default function ModalEditarUsuario({
                 </Button>
               </div>
             </form>
+
+            {!esInterno && (
+              <label className="flex items-start gap-2 text-sm text-brand-900 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="mt-0.5"
+                  checked={Boolean(detalle.es_internacional)}
+                  disabled={guardandoInternacional}
+                  onChange={(ev) => cambiarInternacional(ev.target.checked)}
+                />
+                <span>
+                  Proveedor internacional (importaciones)
+                  <span className="block text-xs text-brand-900/60">
+                    Podrá registrar su número de identificación del exterior en lugar del RUC.
+                  </span>
+                </span>
+              </label>
+            )}
 
             <div>
               <label className="text-sm font-medium text-brand-900 block mb-2">Empresas con acceso</label>

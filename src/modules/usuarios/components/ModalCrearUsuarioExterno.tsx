@@ -12,6 +12,9 @@ import { useProcesando } from '../../../shared/components/Procesando';
 const schema = z.object({
   email: z.string().email('Correo inválido'),
   id_empresas: z.array(z.number()).min(1, 'Selecciona al menos una empresa'),
+  // La marca la pone el personal interno, no el proveedor: así un nacional
+  // no puede declararse extranjero para no poner su RUC.
+  es_internacional: z.boolean(),
 });
 
 type FormValues = z.infer<typeof schema>;
@@ -36,7 +39,7 @@ export default function ModalCrearUsuarioExterno({
     setValue,
     watch,
     formState: { errors, isSubmitting },
-  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { id_empresas: [] } });
+  } = useForm<FormValues>({ resolver: zodResolver(schema), defaultValues: { id_empresas: [], es_internacional: false } });
 
   const idEmpresasSeleccionadas = watch('id_empresas');
 
@@ -51,7 +54,7 @@ export default function ModalCrearUsuarioExterno({
   async function onSubmit(values: FormValues) {
     setErrorGeneral(null);
     try {
-      const { envio } = await ejecutar('Creando la cuenta', () => crearExterno(values.email, values.id_empresas), values.email);
+      const { envio } = await ejecutar('Creando la cuenta', () => crearExterno(values.email, values.id_empresas, values.es_internacional), values.email);
       // El alta y el envío del código son dos cosas distintas: se le
       // pasa el resultado a la pantalla para que lo muestre tal cual,
       // incluso cuando el usuario quedó creado y el correo no salió.
@@ -103,6 +106,16 @@ export default function ModalCrearUsuarioExterno({
             </div>
             {errors.id_empresas && <span className="text-xs text-brand-wine">{errors.id_empresas.message}</span>}
           </div>
+
+          <label className="flex items-start gap-2 text-sm text-brand-900 cursor-pointer">
+            <input type="checkbox" className="mt-0.5" {...register('es_internacional')} />
+            <span>
+              Proveedor internacional (importaciones)
+              <span className="block text-xs text-brand-900/60">
+                Podrá registrar su número de identificación del exterior en lugar del RUC.
+              </span>
+            </span>
+          </label>
 
           {errorGeneral && <p className="text-sm text-brand-wine">{errorGeneral}</p>}
 

@@ -53,8 +53,6 @@ export async function activarCuenta(payload: {
   telefono?: string;
   /** Solo para usuarios proveedor en su primera activación. */
   ruc?: string;
-  /** Proveedor de importaciones: su "ruc" es la identificación de su país. */
-  es_internacional?: boolean;
   razon_social?: string;
 }): Promise<{ message: string }> {
   const { data } = await apiClient.post('/auth/activar-cuenta', payload);
@@ -73,7 +71,11 @@ export async function activarCuenta(payload: {
 export async function validarCodigoActivacion(
   email: string,
   codigo: string
-): Promise<{ requiere_datos_proveedor: boolean }> {
+): Promise<{
+  requiere_datos_proveedor: boolean;
+  /** La cuenta la marcó el personal interno como proveedor internacional (08-dic-2026). */
+  es_internacional?: boolean;
+}> {
   const { data } = await apiClient.post('/auth/validar-codigo', { email, codigo });
   return data;
 }

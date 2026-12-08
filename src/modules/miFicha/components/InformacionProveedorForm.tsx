@@ -1,4 +1,4 @@
-import { Controller, useForm, useWatch } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
 import { useState } from 'react';
@@ -30,11 +30,10 @@ const requerido = (mensaje = 'Requerido') => z.string().min(1, mensaje);
 const correoRequerido = z.string().min(1, 'Requerido').email('Correo inválido');
 
 const schema = z.object({
-  // El formato depende de la casilla de proveedor internacional, así que
-  // se comprueba aparte (rucConFormato), no en el esquema: un refine del
+  // El formato depende de si el proveedor es internacional, así que se
+  // comprueba aparte (rucConFormato), no en el esquema: un refine del
   // objeto no corre mientras falten campos de los otros pasos.
   ruc: requerido(),
-  es_internacional: z.boolean(),
   clase_contribuyente: requerido(),
   razon_social: requerido(),
   // Opcional: si no tiene, el backend guarda la razón social.
@@ -183,7 +182,6 @@ export default function InformacionProveedorForm({
     resolver: zodResolver(schema),
     defaultValues: {
       ruc: aTexto(datosIniciales.ruc),
-      es_internacional: Boolean(datosIniciales.es_internacional),
       clase_contribuyente: aTexto(datosIniciales.clase_contribuyente),
       razon_social: aTexto(datosIniciales.razon_social),
       nombre_comercial: aTexto(datosIniciales.nombre_comercial),
@@ -209,13 +207,17 @@ export default function InformacionProveedorForm({
     },
   });
 
-  const esInternacional = useWatch({ control, name: 'es_internacional' });
+  /**
+   * ¿Proveedor internacional? Lo guardado, de solo lectura: desde el
+   * 08-dic-2026 lo marca el personal interno en Usuarios externos y el
+   * proveedor ya no tiene casilla (el servidor ignora lo que mande).
+   */
+  const esInternacional = Boolean(datosIniciales.es_internacional);
 
-  /** Formato del RUC / identificación según la casilla. Marca el error si no cumple. */
+  /** Formato del RUC / identificación según el tipo de proveedor. Marca el error si no cumple. */
   function rucConFormato(): boolean {
-    const internacional = getValues('es_internacional');
-    if (identificacionValida(getValues('ruc'), internacional)) return true;
-    setError('ruc', { message: mensajeIdentificacion(internacional) });
+    if (identificacionValida(getValues('ruc'), esInternacional)) return true;
+    setError('ruc', { message: mensajeIdentificacion(esInternacional) });
     return false;
   }
 
@@ -281,7 +283,7 @@ export default function InformacionProveedorForm({
     try {
       const payload = {
         ...values,
-        ruc: normalizarIdentificacion(values.ruc, values.es_internacional),
+        ruc: normalizarIdentificacion(values.ruc, esInternacional),
         latitud: values.latitud ? Number(values.latitud) : null,
         longitud: values.longitud ? Number(values.longitud) : null,
       } as Partial<Seccion1Data>;
@@ -304,21 +306,10 @@ export default function InformacionProveedorForm({
                 label={esInternacional ? 'Número de identificación' : 'RUC'}
                 maxLength={esInternacional ? LARGO_MAXIMO_INTERNACIONAL : 13}
                 {...register('ruc', {
-                  onChange: (e) => setValue('ruc', filtrarAlEscribir(e.target.value, getValues('es_internacional'))),
+                  onChange: (e) => setValue('ruc', filtrarAlEscribir(e.target.value, esInternacional)),
                 })}
                 error={errors.ruc?.message}
               />
-              {/* Proveedores de importaciones (04-dic-2026). */}
-              <label className="flex items-center gap-2 text-xs text-brand-900/70 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-brand-700"
-                  {...register('es_internacional', {
-                    onChange: (e) => setValue('ruc', filtrarAlEscribir(getValues('ruc'), e.target.checked)),
-                  })}
-                />
-                Proveedor internacional (importaciones, sin RUC ecuatoriano)
-              </label>
             </div>
             <Controller
               name="clase_contribuyente"
