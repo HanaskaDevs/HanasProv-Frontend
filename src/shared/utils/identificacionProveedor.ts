@@ -32,7 +32,9 @@ export function identificacionValida(valor: string | null | undefined, internaci
 
 export function mensajeIdentificacion(internacional: boolean): string {
   return internacional
-    ? `El número de identificación debe tener entre ${LARGO_MINIMO_INTERNACIONAL} y ${LARGO_MAXIMO_INTERNACIONAL} caracteres, solo letras, números y guiones.`
+    // Sin el tope máximo a la vista (decisión del usuario, 08-dic-2026): el campo
+    // ya no deja escribir más, así que solo hace falta avisar el mínimo.
+    ? `El número de identificación debe tener al menos ${LARGO_MINIMO_INTERNACIONAL} caracteres, solo letras, números y guiones.`
     : 'El RUC debe tener exactamente 13 dígitos, solo números.';
 }
 
