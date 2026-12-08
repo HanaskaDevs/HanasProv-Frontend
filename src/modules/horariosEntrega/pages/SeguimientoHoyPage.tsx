@@ -22,6 +22,16 @@ type TipoAccion = 'arribo' | 'solicitar-aprobacion';
 /** Mínimo de letras para buscar: con una sola salen casi todos. */
 const MINIMO_BUSQUEDA = 2;
 
+/**
+ * Sin orden de compra para hoy = no se le recibe nada (08-dic-2026, pedido del
+ * usuario: "si no tiene pedido para hoy no debería salir cuando lo busca el
+ * guardia"). No aparece ni en el buscador ni en la lista; tampoco tenía
+ * botones (no se le marca arribo).
+ */
+function conPedidoHoy(h: HorarioHoy): boolean {
+  return h.estado !== 'Sin_Pedido';
+}
+
 /** Sin tildes ni mayúsculas: "Pesquera" encuentra "PESQUERA", "Maria" encuentra "MARÍA". */
 function normalizarTexto(texto: string | null | undefined): string {
   return (texto ?? '')
@@ -190,10 +200,6 @@ function TarjetaSeguimiento({
         <p className="text-xs text-brand-900/50">
           Documento BC: <span className="font-mono">{horario.nro_documento_bc}</span>
         </p>
-      )}
-
-      {horario.estado === 'Sin_Pedido' && (
-        <p className="text-xs text-brand-900/50 italic">Hoy no tiene órdenes de compra para entregar.</p>
       )}
 
       <BotonesAccion horario={horario} onPedirConfirmacion={onPedirConfirmacion} compacto={false} />
@@ -399,7 +405,7 @@ function SeguimientoContenido() {
   const gruposBusqueda = useMemo(() => {
     if (!buscando) return [];
     const grupos = new Map<number, HorarioHoy[]>();
-    for (const h of delDia ?? []) {
+    for (const h of (delDia ?? []).filter(conPedidoHoy)) {
       const coincide =
         normalizarTexto(h.nombre_proveedor).includes(textoBuscado) ||
         normalizarTexto(h.codigo_proveedor).includes(textoBuscado);
@@ -410,6 +416,8 @@ function SeguimientoContenido() {
       .map((ingresos) => [...ingresos].sort((a, b) => a.hora_llegada.localeCompare(b.hora_llegada)))
       .sort((a, b) => (a[0].nombre_proveedor ?? '').localeCompare(b[0].nombre_proveedor ?? ''));
   }, [buscando, delDia, textoBuscado]);
+
+  const visibles = useMemo(() => (horarios ?? []).filter(conPedidoHoy), [horarios]);
 
   const pedirConfirmacion = (accion: AccionPendiente) => {
     setErrorModal(null);
@@ -509,7 +517,7 @@ function SeguimientoContenido() {
         <div className="flex justify-center py-12">
           <Spinner className="h-6 w-6" />
         </div>
-      ) : (horarios ?? []).length === 0 ? (
+      ) : visibles.length === 0 ? (
         <Card>
           <p className="text-sm text-brand-900/60 text-center py-10">
             No hay entregas pendientes para hoy (o ya se completaron todas).
@@ -533,7 +541,7 @@ function SeguimientoContenido() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-brand-900/6">
-                  {(horarios ?? []).map((h) => (
+                  {visibles.map((h) => (
                     <FilaSeguimiento key={h.id_horario_entrega_proveedor} horario={h} onPedirConfirmacion={pedirConfirmacion} />
                   ))}
                 </tbody>
@@ -542,7 +550,7 @@ function SeguimientoContenido() {
           </Card>
 
           <div className="md:hidden space-y-3">
-            {(horarios ?? []).map((h) => (
+            {visibles.map((h) => (
               <Card key={h.id_horario_entrega_proveedor} className="p-0">
                 <TarjetaSeguimiento horario={h} onPedirConfirmacion={pedirConfirmacion} />
               </Card>
