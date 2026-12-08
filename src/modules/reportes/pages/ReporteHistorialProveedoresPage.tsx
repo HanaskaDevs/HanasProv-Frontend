@@ -207,7 +207,7 @@ export default function ReporteHistorialProveedoresPage() {
           'Atraso máximo (min)': p.atraso_maximo ?? '',
           'Espera promedio hasta la recepción (min)': p.espera_promedio ?? '',
           'Tiempo de recepción promedio (min)': p.recepcion_promedio ?? '',
-          'Tiempo en bodega promedio (min)': p.en_bodega_promedio ?? '',
+          'Tiempo total promedio (min)': p.en_bodega_promedio ?? '',
           Recibidas: p.recibidas,
         })),
         'Por proveedor',
@@ -227,10 +227,10 @@ export default function ReporteHistorialProveedoresPage() {
         Arribo: e.hora_arribo ?? '',
         'Atraso (min)': e.minutos_atraso ?? '',
         Recepción: e.hora_recepcion ?? '',
-        'Registrado como recibido': e.hora_entregado ?? '',
         'Espera (min)': e.minutos_espera ?? '',
+        'Registrado como recibido': e.hora_entregado ?? '',
         'Tiempo de recepción (min)': e.segundos_recepcion === null ? '' : Math.round((e.segundos_recepcion / 60) * 10) / 10,
-        'Tiempo en bodega (min)': e.segundos_en_bodega === null ? '' : Math.round((e.segundos_en_bodega / 60) * 10) / 10,
+        'Tiempo total (min)': e.segundos_en_bodega === null ? '' : Math.round((e.segundos_en_bodega / 60) * 10) / 10,
         'Salida programada': e.hora_salida ?? '',
         Documento: e.nro_documento_bc ?? '',
         Estado: ESTADOS[e.estado_final].etiqueta,
@@ -373,7 +373,7 @@ function TablaPorProveedor({ filas }: { filas: ResumenProveedor[] }) {
               Recepción promedio
             </th>
             <th className="px-3 py-2.5 text-center" title="Promedio desde que llegó hasta que se cerró la orden">
-              En bodega promedio
+              Tiempo total promedio
             </th>
             <th className="px-3 py-2.5 text-center">Sin arribo</th>
           </tr>
@@ -440,6 +440,7 @@ function TablaEntregas({ filas }: { filas: EntregaHistorial[] }) {
             <th className="px-3 py-2.5 text-center">Llegó</th>
             <th className="px-3 py-2.5 text-center">Diferencia</th>
             <th className="px-3 py-2.5 text-center">Recepción</th>
+            <th className="px-3 py-2.5 text-center" title="Desde que llegó hasta que empezó la recepción">Espera</th>
             <th className="px-3 py-2.5 text-center" title="Hora en que se terminó de recibir">
               Recibido
             </th>
@@ -447,9 +448,8 @@ function TablaEntregas({ filas }: { filas: EntregaHistorial[] }) {
               Tiempo de recepción
             </th>
             <th className="px-3 py-2.5 text-center" title="Desde que llegó hasta que se cerró la orden">
-              Tiempo en bodega
+              Tiempo total
             </th>
-            <th className="px-3 py-2.5 text-center">Espera</th>
             <th className="px-3 py-2.5 text-center" title="Salida programada en el calendario">Salida prog.</th>
             <th className="px-3 py-2.5">Estado</th>
           </tr>
@@ -473,15 +473,15 @@ function TablaEntregas({ filas }: { filas: EntregaHistorial[] }) {
                 <td className="px-3 py-2.5 text-center tabular-nums font-medium">{e.hora_arribo ?? '—'}</td>
                 <td className={`px-3 py-2.5 text-center tabular-nums ${atraso.clase}`}>{atraso.texto}</td>
                 <td className="px-3 py-2.5 text-center tabular-nums">{e.hora_recepcion ?? '—'}</td>
+                <td className={`px-3 py-2.5 text-center tabular-nums ${textoEspera(e.minutos_espera).clase}`}>
+                  {textoEspera(e.minutos_espera).texto}
+                </td>
                 <td className="px-3 py-2.5 text-center tabular-nums">{e.hora_entregado ?? '—'}</td>
                 <td className={`px-3 py-2.5 text-center tabular-nums ${textoRecepcion(e.segundos_recepcion).clase}`}>
                   {textoRecepcion(e.segundos_recepcion).texto}
                 </td>
                 <td className={`px-3 py-2.5 text-center tabular-nums ${textoEnBodega(e.segundos_en_bodega).clase}`}>
                   {textoEnBodega(e.segundos_en_bodega).texto}
-                </td>
-                <td className={`px-3 py-2.5 text-center tabular-nums ${textoEspera(e.minutos_espera).clase}`}>
-                  {textoEspera(e.minutos_espera).texto}
                 </td>
                 <td className="px-3 py-2.5 text-center tabular-nums text-brand-900/45">{e.hora_salida ?? '—'}</td>
                 <td className="px-3 py-2.5">
