@@ -33,6 +33,12 @@ export interface EntregaHistorial {
    * registra todo al final del conteo. null = no se puede saber.
    */
   segundos_recepcion: number | null;
+  /**
+   * Tiempo en bodega (08-dic-2026): segundos desde la llegada (marca del
+   * Guardia) hasta el cierre de la orden. Es el tiempo real que el proveedor
+   * pasa en bodega. null = falta la llegada o el cierre.
+   */
+  segundos_en_bodega: number | null;
   nro_documento_bc: string | null;
   /**
    * Rechazado_No_Llego / Rechazado_Atrasado desde el 25-nov-2026: las citas
@@ -67,6 +73,8 @@ export interface ResumenProveedor {
   espera_promedio: number | null;
   /** Promedio del tiempo de recepción, en minutos. */
   recepcion_promedio: number | null;
+  /** Promedio del tiempo en bodega (llegada → cierre de la orden), en minutos. */
+  en_bodega_promedio: number | null;
 }
 
 export interface HistorialProveedores {

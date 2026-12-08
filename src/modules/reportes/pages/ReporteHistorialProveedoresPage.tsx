@@ -129,6 +129,18 @@ function textoRecepcion(segundos: number | null): { texto: string; clase: string
   return textoEspera(Math.round(segundos / 60));
 }
 
+/**
+ * Tiempo en bodega (de la llegada al cierre de la orden), a partir de
+ * segundos. Sin colores de alerta: depende de la bodega, no del proveedor.
+ */
+function textoEnBodega(segundos: number | null): { texto: string; clase: string } {
+  if (segundos === null) return { texto: '—', clase: 'text-brand-900/30' };
+  const minutos = Math.round(segundos / 60);
+  if (minutos < 1) return { texto: 'menos de 1 min', clase: 'text-brand-900/70' };
+  if (minutos < 60) return { texto: `${minutos} min`, clase: 'text-brand-900/70' };
+  return { texto: `${Math.floor(minutos / 60)} h ${minutos % 60} min`, clase: 'text-brand-900/70' };
+}
+
 /** El atraso, en palabras y con su color. */
 function textoAtraso(minutos: number | null): { texto: string; clase: string } {
   if (minutos === null) return { texto: '—', clase: 'text-brand-900/30' };
@@ -195,6 +207,7 @@ export default function ReporteHistorialProveedoresPage() {
           'Atraso máximo (min)': p.atraso_maximo ?? '',
           'Espera promedio hasta la recepción (min)': p.espera_promedio ?? '',
           'Tiempo de recepción promedio (min)': p.recepcion_promedio ?? '',
+          'Tiempo en bodega promedio (min)': p.en_bodega_promedio ?? '',
           Recibidas: p.recibidas,
         })),
         'Por proveedor',
@@ -217,6 +230,7 @@ export default function ReporteHistorialProveedoresPage() {
         'Registrado como recibido': e.hora_entregado ?? '',
         'Espera (min)': e.minutos_espera ?? '',
         'Tiempo de recepción (min)': e.segundos_recepcion === null ? '' : Math.round((e.segundos_recepcion / 60) * 10) / 10,
+        'Tiempo en bodega (min)': e.segundos_en_bodega === null ? '' : Math.round((e.segundos_en_bodega / 60) * 10) / 10,
         'Salida programada': e.hora_salida ?? '',
         Documento: e.nro_documento_bc ?? '',
         Estado: ESTADOS[e.estado_final].etiqueta,
@@ -358,6 +372,9 @@ function TablaPorProveedor({ filas }: { filas: ResumenProveedor[] }) {
             <th className="px-3 py-2.5 text-center" title="Promedio desde el primer producto registrado hasta que se terminó de recibir">
               Recepción promedio
             </th>
+            <th className="px-3 py-2.5 text-center" title="Promedio desde que llegó hasta que se cerró la orden">
+              En bodega promedio
+            </th>
             <th className="px-3 py-2.5 text-center">Sin arribo</th>
           </tr>
         </thead>
@@ -385,6 +402,9 @@ function TablaPorProveedor({ filas }: { filas: ResumenProveedor[] }) {
                 </td>
                 <td className={`px-3 py-2.5 text-center tabular-nums ${textoRecepcion(p.recepcion_promedio === null ? null : p.recepcion_promedio * 60).clase}`}>
                   {textoRecepcion(p.recepcion_promedio === null ? null : p.recepcion_promedio * 60).texto}
+                </td>
+                <td className={`px-3 py-2.5 text-center tabular-nums ${textoEnBodega(p.en_bodega_promedio === null ? null : p.en_bodega_promedio * 60).clase}`}>
+                  {textoEnBodega(p.en_bodega_promedio === null ? null : p.en_bodega_promedio * 60).texto}
                 </td>
                 <td className="px-3 py-2.5 text-center tabular-nums text-brand-900/40">
                   {p.sin_arribo_marcado || '—'}
@@ -426,6 +446,9 @@ function TablaEntregas({ filas }: { filas: EntregaHistorial[] }) {
             <th className="px-3 py-2.5 text-center" title="Desde el primer producto registrado hasta que se terminó de recibir">
               Tiempo de recepción
             </th>
+            <th className="px-3 py-2.5 text-center" title="Desde que llegó hasta que se cerró la orden">
+              Tiempo en bodega
+            </th>
             <th className="px-3 py-2.5 text-center">Espera</th>
             <th className="px-3 py-2.5 text-center" title="Salida programada en el calendario">Salida prog.</th>
             <th className="px-3 py-2.5">Estado</th>
@@ -453,6 +476,9 @@ function TablaEntregas({ filas }: { filas: EntregaHistorial[] }) {
                 <td className="px-3 py-2.5 text-center tabular-nums">{e.hora_entregado ?? '—'}</td>
                 <td className={`px-3 py-2.5 text-center tabular-nums ${textoRecepcion(e.segundos_recepcion).clase}`}>
                   {textoRecepcion(e.segundos_recepcion).texto}
+                </td>
+                <td className={`px-3 py-2.5 text-center tabular-nums ${textoEnBodega(e.segundos_en_bodega).clase}`}>
+                  {textoEnBodega(e.segundos_en_bodega).texto}
                 </td>
                 <td className={`px-3 py-2.5 text-center tabular-nums ${textoEspera(e.minutos_espera).clase}`}>
                   {textoEspera(e.minutos_espera).texto}
