@@ -14,6 +14,7 @@ import {
   filtrarAlEscribir,
   identificacionValida,
   LARGO_MAXIMO_INTERNACIONAL,
+  LARGO_MINIMO_INTERNACIONAL,
   mensajeIdentificacion,
   normalizarIdentificacion,
 } from '../../../shared/utils/identificacionProveedor';
@@ -383,7 +384,7 @@ export default function ActivarCuentaPage() {
                   label={esInternacional ? 'Número de identificación de tu país' : 'RUC'}
                   inputMode={esInternacional ? 'text' : 'numeric'}
                   maxLength={esInternacional ? LARGO_MAXIMO_INTERNACIONAL : 13}
-                  placeholder={esInternacional ? 'Letras y números, de 5 a 20 caracteres' : '13 dígitos, sin guiones'}
+                  placeholder={esInternacional ? `Letras y números, de ${LARGO_MINIMO_INTERNACIONAL} a ${LARGO_MAXIMO_INTERNACIONAL} caracteres` : '13 dígitos, sin guiones'}
                   {...register('ruc')}
                   onInput={(e) => {
                     e.currentTarget.value = filtrarAlEscribir(e.currentTarget.value, esInternacional);

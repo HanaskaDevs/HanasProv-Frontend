@@ -7,13 +7,13 @@
  * esta solo evita que el formulario mande algo que igual se va a rechazar.
  *
  * - Nacional: exactamente 13 dígitos (como siempre).
- * - Internacional: de 5 a 20 caracteres, letras y números, con guiones
+ * - Internacional: de 5 a 50 caracteres (20 hasta el 08-dic-2026), letras y números, con guiones
  *   intermedios. Se guarda en mayúsculas y sin espacios.
  */
 
 export const LARGO_RUC_NACIONAL = 13;
 export const LARGO_MINIMO_INTERNACIONAL = 5;
-export const LARGO_MAXIMO_INTERNACIONAL = 20;
+export const LARGO_MAXIMO_INTERNACIONAL = 50;
 
 const PATRON_NACIONAL = /^\d{13}$/;
 const PATRON_INTERNACIONAL = /^[A-Z0-9](?:[A-Z0-9-]*[A-Z0-9])?$/;
