@@ -44,3 +44,17 @@ export const CIUDADES_ECUADOR = [
   'Vinces',
   'Zamora',
 ] as const;
+/**
+ * "Exterior": la ciudad del proveedor INTERNACIONAL (pedido del usuario,
+ * 09-dic-2026). Ciudad es obligatoria y la lista solo tenía ciudades del
+ * país, así que un proveedor de afuera no podía pasar del primer paso.
+ * Solo se le ofrece al que el personal interno marcó como internacional,
+ * y el backend la rechaza para los demás (GuardarSeccion1Request): tiene
+ * que escribirse EXACTAMENTE así en los dos lados.
+ */
+export const CIUDAD_EXTERIOR = 'Exterior';
+
+/** Las opciones de "Ciudad" según el tipo de proveedor: el internacional ve "Exterior" primero. */
+export function opcionesCiudad(internacional: boolean): readonly string[] {
+  return internacional ? [CIUDAD_EXTERIOR, ...CIUDADES_ECUADOR] : CIUDADES_ECUADOR;
+}

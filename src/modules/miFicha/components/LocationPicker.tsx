@@ -15,6 +15,12 @@ const icono = L.icon({
 const ECUADOR_CENTRO: [number, number] = [-1.8312, -78.1834];
 
 interface LocationPickerProps {
+  /**
+   * Proveedor internacional (09-dic-2026): el buscador busca en todo el
+   * mundo y no solo en el país. Antes solo podía ubicarse moviendo el
+   * mapa a mano hasta su país y haciendo clic.
+   */
+  internacional?: boolean;
   latitudInicial?: number | null;
   longitudInicial?: number | null;
   onSeleccionar: (lat: number, lng: number) => void;
@@ -71,6 +77,7 @@ function CentrarMapa({ posicion }: { posicion: [number, number] | null }) {
  * proveedor a mano (Ciudad ahora es un dropdown en el formulario).
  */
 export default function LocationPicker({
+  internacional = false,
   latitudInicial,
   longitudInicial,
   onSeleccionar,
@@ -117,9 +124,12 @@ export default function LocationPicker({
         const params = new URLSearchParams({
           format: 'json',
           q: valor,
-          countrycodes: 'ec',
           limit: '5',
         });
+        // Nacional: solo resultados del país, para que "Amazonas" no
+        // devuelva el río o el estado de Brasil. Internacional: en todo
+        // el mundo.
+        if (!internacional) params.set('countrycodes', 'ec');
         const res = await fetchNominatim(`https://nominatim.openstreetmap.org/search?${params}`);
         const data = await res.json();
         setResultados(data);
@@ -148,7 +158,11 @@ export default function LocationPicker({
 
       <div className="relative">
         <Input
-          placeholder="Busca una dirección, ej: Av. Amazonas y Naciones Unidas, Quito"
+          placeholder={
+            internacional
+              ? 'Busca la dirección con ciudad y país, ej: 1 World Trade Center, New York, USA'
+              : 'Busca una dirección, ej: Av. Amazonas y Naciones Unidas, Quito'
+          }
           value={busqueda}
           onChange={(e) => handleBusquedaChange(e.target.value)}
           onFocus={() => resultados.length > 0 && setMostrarResultados(true)}

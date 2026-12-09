@@ -26,8 +26,28 @@
 /** Máximo de dígitos que acepta un teléfono ecuatoriano. */
 export const MAX_DIGITOS_TELEFONO = 10;
 
+/**
+ * PROVEEDOR INTERNACIONAL (09-dic-2026): su número lleva el código de
+ * país (un celular de EE. UU. es 1 + 10 dígitos) y no cabía en los 10 del
+ * país. 15 es el máximo del estándar internacional (E.164). Se guarda
+ * igual, solo dígitos, y se muestra sin agrupar: cada país agrupa
+ * distinto y un formato ecuatoriano sobre un número de afuera confunde.
+ * El backend aplica el mismo tope (GuardarSeccion1Request y
+ * GuardarContactosRequest).
+ */
+export const MAX_DIGITOS_TELEFONO_INTERNACIONAL = 15;
+
 /** Lo que se muestra de fondo en el campo vacío, ya con el formato. */
 export const PLACEHOLDER_TELEFONO = '09 999 9999';
+export const PLACEHOLDER_TELEFONO_INTERNACIONAL = 'Con código de país, ej. 16145550100';
+
+export function maximoDigitosTelefono(internacional = false): number {
+  return internacional ? MAX_DIGITOS_TELEFONO_INTERNACIONAL : MAX_DIGITOS_TELEFONO;
+}
+
+export function placeholderTelefono(internacional = false): string {
+  return internacional ? PLACEHOLDER_TELEFONO_INTERNACIONAL : PLACEHOLDER_TELEFONO;
+}
 
 export function soloDigitos(texto: string): string {
   return texto.replace(/\D/g, '');
@@ -38,8 +58,17 @@ export function soloDigitos(texto: string): string {
  * (2 dígitos, 5 dígitos...), así el espacio aparece solo mientras el
  * usuario teclea en vez de saltar todo junto al final.
  */
-export function formatearTelefono(valor: string): string {
-  const digitos = soloDigitos(valor).slice(0, MAX_DIGITOS_TELEFONO);
+export function formatearTelefono(valor: string, internacional = false): string {
+  const todos = soloDigitos(valor);
+
+  // Internacional, o un número ya guardado de más de 10 dígitos (de un
+  // proveedor internacional, visto en una pantalla de solo lectura): se
+  // muestra tal cual. Recortarlo a 10 escondería parte del número.
+  if (internacional || todos.length > MAX_DIGITOS_TELEFONO) {
+    return todos.slice(0, MAX_DIGITOS_TELEFONO_INTERNACIONAL);
+  }
+
+  const digitos = todos.slice(0, MAX_DIGITOS_TELEFONO);
 
   if (digitos.length <= 2) {
     return digitos;
@@ -68,8 +97,12 @@ export function formatearTelefono(valor: string): string {
  * mismos) se borra además el último dígito, que es lo que la persona
  * estaba tratando de hacer.
  */
-export function digitosTrasEditar(textoNuevo: string, textoAnterior: string): string {
-  const digitosNuevos = soloDigitos(textoNuevo).slice(0, MAX_DIGITOS_TELEFONO);
+export function digitosTrasEditar(
+  textoNuevo: string,
+  textoAnterior: string,
+  internacional = false
+): string {
+  const digitosNuevos = soloDigitos(textoNuevo).slice(0, maximoDigitosTelefono(internacional));
   const digitosAnteriores = soloDigitos(textoAnterior);
 
   const borroSoloUnSeparador =

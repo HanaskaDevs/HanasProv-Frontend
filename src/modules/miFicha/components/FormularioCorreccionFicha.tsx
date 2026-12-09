@@ -12,7 +12,7 @@ import Badge from '../../../shared/components/Badge';
 import Spinner from '../../../shared/components/Spinner';
 import { guardarSeccion1, guardarSeccion2, guardarSeccion3 } from '../api/fichaApi';
 import { listarClasesProveedor, listarCategoriasProducto, listarGruposImpuesto, type ClaseProveedorCatalogo, type CategoriaProductoCatalogo, type GrupoImpuestoCatalogo } from '../api/catalogosApi';
-import { CIUDADES_ECUADOR } from '../constants/ciudadesEcuador';
+import { opcionesCiudad } from '../constants/ciudadesEcuador';
 import { CAMPO_CATEGORIA, CAMPO_CLASE } from '../../../shared/constants/camposFichaProveedor';
 import { enfocarPrimerCampoConError } from '../utils/enfocarCampo';
 import { soloDigitos } from '../utils/telefono';
@@ -116,6 +116,7 @@ function CampoTelefonoCorreccion({
   errors,
   editable,
   observacion,
+  internacional,
 }: {
   campo: keyof FormValues;
   label: string;
@@ -123,6 +124,7 @@ function CampoTelefonoCorreccion({
   errors: FieldErrors<FormValues>;
   editable: boolean;
   observacion: string | null;
+  internacional: boolean;
 }) {
   return (
     <Controller
@@ -131,6 +133,7 @@ function CampoTelefonoCorreccion({
       render={({ field }) => (
         <CampoFichaTelefono
           id={field.name}
+          internacional={internacional}
           label={label}
           value={field.value ?? ''}
           onChange={field.onChange}
@@ -162,6 +165,7 @@ export default function FormularioCorreccionFicha({
 }) {
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
   const [enviando, setEnviando] = useState(false);
+  const esInternacional = Boolean(ficha.seccion_1.es_internacional);
 
   const {
     register,
@@ -169,7 +173,7 @@ export default function FormularioCorreccionFicha({
     handleSubmit,
     formState: { errors },
   } = useForm<FormValues>({
-    resolver: zodResolver(crearSchema(Boolean(ficha.seccion_1.es_internacional))),
+    resolver: zodResolver(crearSchema(esInternacional)),
     defaultValues: {
       ruc: aTexto(ficha.seccion_1.ruc),
       clase_contribuyente: aTexto(ficha.seccion_1.clase_contribuyente),
@@ -324,7 +328,7 @@ export default function FormularioCorreccionFicha({
       <section className="space-y-1.5">
         <h3 className="font-display text-xs font-bold text-brand-900 uppercase tracking-wide">Datos generales</h3>
         <div className="grid grid-cols-2 gap-x-10 gap-y-3">
-          <Campo campo="ruc" label={ficha.seccion_1.es_internacional ? 'Número de identificación' : 'RUC'} />
+          <Campo campo="ruc" label={esInternacional ? 'Número de identificación' : 'RUC'} />
           <Controller
             name="clase_contribuyente"
             control={control}
@@ -355,6 +359,7 @@ export default function FormularioCorreccionFicha({
           />
           <Campo campo="email" label="Correo" tipo="email" />
           <CampoTelefonoCorreccion
+            internacional={esInternacional}
             campo="telefono"
             label="Teléfono"
             control={control}
@@ -370,7 +375,7 @@ export default function FormularioCorreccionFicha({
               <CampoFichaCombo
                 id={field.name}
                 label="Ciudad"
-                opciones={CIUDADES_ECUADOR}
+                opciones={opcionesCiudad(esInternacional)}
                 value={field.value}
                 onChange={field.onChange}
                 disabled={!esEditable('ciudad')}
@@ -397,6 +402,7 @@ export default function FormularioCorreccionFicha({
         <div className="grid grid-cols-2 gap-x-10 gap-y-3">
           <Campo campo="representante_legal" label="Nombre" />
           <CampoTelefonoCorreccion
+            internacional={esInternacional}
             campo="telefono_representante"
             label="Teléfono"
             control={control}
@@ -415,6 +421,7 @@ export default function FormularioCorreccionFicha({
         <div className="grid grid-cols-2 gap-x-10 gap-y-3">
           <Campo campo="contacto_venta" label="Nombre" />
           <CampoTelefonoCorreccion
+            internacional={esInternacional}
             campo="telefono_contacto_venta"
             label="Teléfono"
             control={control}
@@ -433,6 +440,7 @@ export default function FormularioCorreccionFicha({
         <div className="grid grid-cols-2 gap-x-10 gap-y-3">
           <Campo campo="contacto_calidad" label="Nombre" />
           <CampoTelefonoCorreccion
+            internacional={esInternacional}
             campo="telefono_contacto_calidad"
             label="Teléfono"
             control={control}
@@ -453,6 +461,7 @@ export default function FormularioCorreccionFicha({
         <div className="grid grid-cols-2 gap-x-10 gap-y-3">
           <Campo campo="contacto_contabilidad" label="Nombre" />
           <CampoTelefonoCorreccion
+            internacional={esInternacional}
             campo="telefono_contabilidad"
             label="Teléfono"
             control={control}

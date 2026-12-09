@@ -1,10 +1,6 @@
 import { type ReactNode } from 'react';
 import CampoFicha from './CampoFicha';
-import {
-  PLACEHOLDER_TELEFONO,
-  digitosTrasEditar,
-  formatearTelefono,
-} from '../utils/telefono';
+import { digitosTrasEditar, formatearTelefono, placeholderTelefono } from '../utils/telefono';
 
 /**
  * Campo de teléfono de la Ficha: se ve agrupado (095 899 1687) pero
@@ -31,6 +27,7 @@ export default function CampoFichaTelefono({
   accesorio,
   disabled,
   id,
+  internacional = false,
 }: {
   label: string;
   /** Solo dígitos. */
@@ -49,8 +46,10 @@ export default function CampoFichaTelefono({
    * los que la página no sabía desplazarse.
    */
   id?: string;
+  /** Proveedor internacional: hasta 15 dígitos con código de país, sin agrupar. */
+  internacional?: boolean;
 }) {
-  const textoVisible = formatearTelefono(value ?? '');
+  const textoVisible = formatearTelefono(value ?? '', internacional);
 
   return (
     <CampoFicha
@@ -58,9 +57,9 @@ export default function CampoFichaTelefono({
       label={label}
       inputMode="numeric"
       autoComplete="tel"
-      placeholder={PLACEHOLDER_TELEFONO}
+      placeholder={placeholderTelefono(internacional)}
       value={textoVisible}
-      onChange={(e) => onChange(digitosTrasEditar(e.target.value, textoVisible))}
+      onChange={(e) => onChange(digitosTrasEditar(e.target.value, textoVisible, internacional))}
       error={error}
       resaltado={resaltado}
       accesorio={accesorio}

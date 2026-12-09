@@ -12,7 +12,7 @@ import AceptacionPoliticas from './AceptacionPoliticas';
 import { MENSAJE_POLITICAS_REQUERIDAS } from '../constants/politicas';
 import { guardarSeccion1 } from '../api/fichaApi';
 import { listarGruposImpuesto } from '../api/catalogosApi';
-import { CIUDADES_ECUADOR } from '../constants/ciudadesEcuador';
+import { opcionesCiudad } from '../constants/ciudadesEcuador';
 import { enfocarPrimerCampoConError } from '../utils/enfocarCampo';
 import { mensajeDeError } from '../utils/mensajeDeError';
 import { soloDigitos } from '../utils/telefono';
@@ -346,6 +346,7 @@ export default function InformacionProveedorForm({
               control={control}
               render={({ field }) => (
                 <CampoFichaTelefono
+                  internacional={esInternacional}
                   id={field.name}
                   label="Teléfono"
                   value={field.value}
@@ -362,7 +363,7 @@ export default function InformacionProveedorForm({
                 <CampoFichaCombo
                   id={field.name}
                   label="Ciudad"
-                  opciones={CIUDADES_ECUADOR}
+                  opciones={opcionesCiudad(esInternacional)}
                   value={field.value}
                   onChange={field.onChange}
                   error={errors.ciudad?.message}
@@ -382,6 +383,7 @@ export default function InformacionProveedorForm({
               desplazamiento y la sacudida sí, que es lo que se necesita.) */}
           <div id="latitud">
             <LocationPicker
+              internacional={esInternacional}
               latitudInicial={datosIniciales.latitud ? Number(datosIniciales.latitud) : null}
               longitudInicial={datosIniciales.longitud ? Number(datosIniciales.longitud) : null}
               onSeleccionar={(lat, lng) => {
@@ -413,6 +415,7 @@ export default function InformacionProveedorForm({
                 control={control}
                 render={({ field }) => (
                   <CampoFichaTelefono
+                  internacional={esInternacional}
                     id={field.name}
                     label="Teléfono"
                     value={field.value}
@@ -443,6 +446,7 @@ export default function InformacionProveedorForm({
                 control={control}
                 render={({ field }) => (
                   <CampoFichaTelefono
+                  internacional={esInternacional}
                     id={field.name}
                     label="Teléfono"
                     value={field.value}
@@ -477,6 +481,7 @@ export default function InformacionProveedorForm({
                 control={control}
                 render={({ field }) => (
                   <CampoFichaTelefono
+                  internacional={esInternacional}
                     id={field.name}
                     label="Teléfono"
                     value={field.value}
@@ -511,6 +516,7 @@ export default function InformacionProveedorForm({
                 control={control}
                 render={({ field }) => (
                   <CampoFichaTelefono
+                  internacional={esInternacional}
                     id={field.name}
                     label="Teléfono"
                     value={field.value}

@@ -7,34 +7,37 @@ import axios from 'axios';
 import Modal from '../../../shared/components/Modal';
 import Input from '../../../shared/components/Input';
 import {
-  PLACEHOLDER_TELEFONO,
   digitosTrasEditar,
   formatearTelefono,
+  maximoDigitosTelefono,
+  placeholderTelefono,
   soloDigitos,
 } from '../utils/telefono';
 import Button from '../../../shared/components/Button';
 import { guardarContactos, type ContactosData } from '../api/fichaApi';
 import type { FichaProveedor } from '../types';
 
-const schema = z.object({
+// El tope de los teléfonos depende de si el proveedor es internacional
+// (15 dígitos con código de país) o no (10): ver utils/telefono.ts.
+const crearSchema = (internacional: boolean) => z.object({
   representante_legal: z.string().min(1, 'Requerido').max(100),
   correo_representante: z.string().email('Correo inválido').max(200),
-  telefono_representante: z.string().min(1, 'Requerido').max(10),
+  telefono_representante: z.string().min(1, 'Requerido').max(maximoDigitosTelefono(internacional)),
 
   contacto_venta: z.string().min(1, 'Requerido').max(100),
   correo_venta: z.string().email('Correo inválido').max(200),
-  telefono_contacto_venta: z.string().min(1, 'Requerido').max(10),
+  telefono_contacto_venta: z.string().min(1, 'Requerido').max(maximoDigitosTelefono(internacional)),
 
   contacto_calidad: z.string().min(1, 'Requerido').max(100),
   correo_calidad: z.string().email('Correo inválido').max(200),
-  telefono_contacto_calidad: z.string().min(1, 'Requerido').max(10),
+  telefono_contacto_calidad: z.string().min(1, 'Requerido').max(maximoDigitosTelefono(internacional)),
 
   contacto_contabilidad: z.string().min(1, 'Requerido').max(100),
   correo_contabilidad: z.string().email('Correo inválido').max(200),
   telefono_contabilidad: z.string().min(1, 'Requerido').max(200),
 });
 
-type FormValues = z.infer<typeof schema>;
+type FormValues = z.infer<ReturnType<typeof crearSchema>>;
 
 function Bloque({ titulo, children }: { titulo: string; children: React.ReactNode }) {
   return (
@@ -68,27 +71,29 @@ function CampoTelefonoContacto({
   label,
   control,
   errors,
+  internacional,
 }: {
   campo: keyof FormValues;
   label: string;
   control: Control<FormValues>;
   errors: FieldErrors<FormValues>;
+  internacional: boolean;
 }) {
   return (
     <Controller
       name={campo}
       control={control}
       render={({ field }) => {
-        const textoVisible = formatearTelefono(field.value ?? '');
+        const textoVisible = formatearTelefono(field.value ?? '', internacional);
 
         return (
           <Input
             label={label}
             inputMode="numeric"
             autoComplete="tel"
-            placeholder={PLACEHOLDER_TELEFONO}
+            placeholder={placeholderTelefono(internacional)}
             value={textoVisible}
-            onChange={(e) => field.onChange(digitosTrasEditar(e.target.value, textoVisible))}
+            onChange={(e) => field.onChange(digitosTrasEditar(e.target.value, textoVisible, internacional))}
             error={errors[campo]?.message}
           />
         );
@@ -107,6 +112,7 @@ export default function ModalEditarContactos({
   onGuardado: (ficha: FichaProveedor) => void;
 }) {
   const [errorGeneral, setErrorGeneral] = useState<string | null>(null);
+  const esInternacional = Boolean(ficha.seccion_1.es_internacional);
 
   const {
     register,
@@ -114,7 +120,7 @@ export default function ModalEditarContactos({
     handleSubmit,
     formState: { errors, isSubmitting },
   } = useForm<FormValues>({
-    resolver: zodResolver(schema),
+    resolver: zodResolver(crearSchema(esInternacional)),
     defaultValues: {
       representante_legal: ficha.seccion_1.representante_legal ?? '',
       correo_representante: ficha.seccion_1.correo_representante ?? '',
@@ -157,25 +163,25 @@ export default function ModalEditarContactos({
         <Bloque titulo="Representante Legal">
           <Input label="Nombre" error={errors.representante_legal?.message} {...register('representante_legal')} />
           <Input label="Correo" error={errors.correo_representante?.message} {...register('correo_representante')} />
-          <CampoTelefonoContacto campo="telefono_representante" label="Teléfono" control={control} errors={errors} />
+          <CampoTelefonoContacto campo="telefono_representante" label="Teléfono" control={control} errors={errors} internacional={esInternacional} />
         </Bloque>
 
         <Bloque titulo="Contacto de Ventas">
           <Input label="Nombre" error={errors.contacto_venta?.message} {...register('contacto_venta')} />
           <Input label="Correo" error={errors.correo_venta?.message} {...register('correo_venta')} />
-          <CampoTelefonoContacto campo="telefono_contacto_venta" label="Teléfono" control={control} errors={errors} />
+          <CampoTelefonoContacto campo="telefono_contacto_venta" label="Teléfono" control={control} errors={errors} internacional={esInternacional} />
         </Bloque>
 
         <Bloque titulo="Contacto de Calidad">
           <Input label="Nombre" error={errors.contacto_calidad?.message} {...register('contacto_calidad')} />
           <Input label="Correo" error={errors.correo_calidad?.message} {...register('correo_calidad')} />
-          <CampoTelefonoContacto campo="telefono_contacto_calidad" label="Teléfono" control={control} errors={errors} />
+          <CampoTelefonoContacto campo="telefono_contacto_calidad" label="Teléfono" control={control} errors={errors} internacional={esInternacional} />
         </Bloque>
 
         <Bloque titulo="Contacto de Contabilidad">
           <Input label="Nombre" error={errors.contacto_contabilidad?.message} {...register('contacto_contabilidad')} />
           <Input label="Correo" error={errors.correo_contabilidad?.message} {...register('correo_contabilidad')} />
-          <CampoTelefonoContacto campo="telefono_contabilidad" label="Teléfono" control={control} errors={errors} />
+          <CampoTelefonoContacto campo="telefono_contabilidad" label="Teléfono" control={control} errors={errors} internacional={esInternacional} />
         </Bloque>
 
         {errorGeneral && <p className="text-sm text-brand-wine">{errorGeneral}</p>}
