@@ -1,5 +1,5 @@
 import { type ReactNode, useMemo, useState } from 'react';
-import { Navigate, useNavigate } from 'react-router-dom';
+import { Navigate } from 'react-router-dom';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '../../auth/hooks/useAuth';
 import * as facturasApi from '../api/facturasApi';
@@ -115,7 +115,7 @@ function Aviso({ children, tono = 'info' }: { children: ReactNode; tono?: 'info'
 }
 
 /** Una fila de escritorio. En el celular la misma información va en FichaDocumento. */
-function FilaDocumento({ documento, pestana, onVerPedido }: { documento: DocumentoFactura; pestana: Pestana; onVerPedido: () => void }) {
+function FilaDocumento({ documento, pestana }: { documento: DocumentoFactura; pestana: Pestana }) {
   const estado = ETIQUETA_ESTADO[documento.estado];
   const plazo = textoPlazo(documento);
 
@@ -127,11 +127,8 @@ function FilaDocumento({ documento, pestana, onVerPedido }: { documento: Documen
           {nombreDocumento(documento)}
           {documento.referencia && documento.numero ? ` · Ref. ${documento.referencia}` : ''}
         </p>
-        {documento.pedido && (
-          <button type="button" onClick={onVerPedido} className="block text-left text-xs text-brand-700 hover:underline">
-            Pedido {documento.pedido}
-          </button>
-        )}
+        {/* Texto y no enlace: el proveedor que aún es aspirante no tiene la sección Pedidos. */}
+        {documento.pedido && <p className="text-xs text-brand-900/50">Pedido {documento.pedido}</p>}
       </td>
       <td className="px-3 py-3 whitespace-nowrap">{fechaLegible(documento.fecha_emision)}</td>
       {pestana === 'pendientes' ? (
@@ -160,7 +157,7 @@ function FilaDocumento({ documento, pestana, onVerPedido }: { documento: Documen
   );
 }
 
-function FichaDocumento({ documento, pestana, onVerPedido }: { documento: DocumentoFactura; pestana: Pestana; onVerPedido: () => void }) {
+function FichaDocumento({ documento, pestana }: { documento: DocumentoFactura; pestana: Pestana }) {
   const estado = ETIQUETA_ESTADO[documento.estado];
   const plazo = textoPlazo(documento);
 
@@ -188,11 +185,7 @@ function FichaDocumento({ documento, pestana, onVerPedido }: { documento: Docume
           ) : (
             <p>Pagada el {fechaLegible(documento.fecha_pago)}</p>
           )}
-          {documento.pedido && (
-            <button type="button" onClick={onVerPedido} className="block text-left text-brand-700 hover:underline">
-              Pedido {documento.pedido}
-            </button>
-          )}
+          {documento.pedido && <p>Pedido {documento.pedido}</p>}
         </div>
         <div className="text-right">
           <p className="text-[11px] uppercase tracking-wide text-brand-900/45">{pestana === 'pendientes' ? 'Por cobrar' : 'Valor'}</p>
@@ -210,7 +203,6 @@ function FichaDocumento({ documento, pestana, onVerPedido }: { documento: Docume
 // ---------------------------------------------------------------------------
 
 function FacturasProveedor() {
-  const navigate = useNavigate();
   const queryClient = useQueryClient();
   const { usuario } = useAuth();
 
@@ -522,7 +514,7 @@ function FacturasProveedor() {
                     </thead>
                     <tbody className="divide-y divide-brand-900/6">
                       {deLaPagina.map((d) => (
-                        <FilaDocumento key={d.id} documento={d} pestana={pestana} onVerPedido={() => navigate('/pedidos')} />
+                        <FilaDocumento key={d.id} documento={d} pestana={pestana} />
                       ))}
                     </tbody>
                   </table>
@@ -531,7 +523,7 @@ function FacturasProveedor() {
                 {/* Celular */}
                 <div className="md:hidden divide-y divide-brand-900/6">
                   {deLaPagina.map((d) => (
-                    <FichaDocumento key={d.id} documento={d} pestana={pestana} onVerPedido={() => navigate('/pedidos')} />
+                    <FichaDocumento key={d.id} documento={d} pestana={pestana} />
                   ))}
                 </div>
               </div>
