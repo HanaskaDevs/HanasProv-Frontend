@@ -146,6 +146,11 @@ const FUERA_PLANIFICACION: SubMenuItem = {
 
 const PEDIDOS: MenuItem = { label: 'Pedidos', to: '/pedidos' };
 
+// Facturas del proveedor (15-dic-2026, pedido del usuario): sus facturas y
+// notas de crédito, pendientes de pago y pagadas. Solo en los menús del
+// proveedor: los roles internos no tienen facturas propias que consultar.
+const FACTURAS: MenuItem = { label: 'Facturas', to: '/facturas' };
+
 const RECLAMOS: MenuItem = {
   label: 'Reclamos',
   children: [RECLAMOS_ABIERTOS, RECLAMOS_CERRADOS],
@@ -367,6 +372,7 @@ const MENU_PROVEEDOR: MenuItem[] = [
   { label: 'Ficha Productos', to: '/productos' },
   { label: 'Calificación', to: '/calificacion' },
   PEDIDOS,
+  FACTURAS,
   RECLAMOS,
   { label: 'Políticas', to: '/politicas' },
 ];
@@ -382,6 +388,7 @@ const MENU_PROVEEDOR_APROBADO: MenuItem[] = [
   { label: 'Mis Productos', to: '/productos' },
   { label: 'Calificación', to: '/calificacion' },
   PEDIDOS,
+  FACTURAS,
   RECLAMOS,
   { label: 'Políticas', to: '/politicas' },
 ];
@@ -391,6 +398,11 @@ const MENU_PROVEEDOR_APROBADO: MenuItem[] = [
 // reclamos todavía, y las políticas son para proveedores ya activos.
 // "Calificación" SÍ la puede ver -> es donde sigue el estado de su
 // propia postulación (Ficha/Documentación/Productos).
+//
+// "Facturas" NO se oculta (15-dic-2026): casi todos los proveedores que hoy
+// figuran como aspirantes ya le venden a Hanaska desde antes del portal y
+// tienen facturas por cobrar. Quién puede verlas lo decide el backend
+// (FacturasProveedorService), no el estado de la postulación.
 const ETIQUETAS_OCULTAS_PARA_ASPIRANTE = ['Pedidos', 'Reclamos', 'Políticas'];
 
 const MENU_SISTEMAS: MenuItem[] = [
