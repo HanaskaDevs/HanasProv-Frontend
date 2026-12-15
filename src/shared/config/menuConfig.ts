@@ -160,9 +160,26 @@ const RECLAMOS: MenuItem = {
 // Áreas agrupadas (Sistemas y Admin)
 // ---------------------------------------------------------------------------
 
+/**
+ * Centro de aprobación (15-dic-2026): la bandeja única de quien califica.
+ * Junta todo lo que espera revisión (fichas, documentos y productos) y lo
+ * ordena por lo cerca que deja a cada proveedor de quedar aprobado. Va
+ * primero en el área porque es por donde conviene empezar el día.
+ *
+ * Calidad, Admin y Sistemas ven todo; Compras, las fichas (lo mismo que el
+ * backend: CentroAprobacionService::permisos).
+ */
+const CENTRO_APROBACION: SubMenuItem = {
+  to: '/centro-aprobacion',
+  label: 'Centro de aprobación',
+  icono: 'portapapeles',
+  descripcion: 'Todo lo que espera revisión, en orden',
+};
+
 const AREA_PROVEEDORES: MenuItem = {
   label: 'Proveedores',
   children: [
+    CENTRO_APROBACION,
     {
       to: '/proveedores/detalle',
       label: 'Detalle de proveedores',
@@ -487,7 +504,7 @@ const FICHAS_DE_PROVEEDORES_COMPRAS: SubMenuItem = {
 
 const AREA_PROVEEDORES_COMPRAS: MenuItem = {
   label: 'Proveedores',
-  children: [FICHAS_DE_PROVEEDORES_COMPRAS, PRODUCTOS_POR_REVISAR, PRODUCTOS_POR_PROVEEDOR],
+  children: [CENTRO_APROBACION, FICHAS_DE_PROVEEDORES_COMPRAS, PRODUCTOS_POR_REVISAR, PRODUCTOS_POR_PROVEEDOR],
 };
 
 // Compras no tenía Reportes. Gana un área propia con el Historial de
@@ -532,6 +549,7 @@ const AREA_REPORTES_CALIDAD: MenuItem = {
 const AREA_PROVEEDORES_CALIDAD: MenuItem = {
   label: 'Proveedores',
   children: [
+    CENTRO_APROBACION,
     {
       to: '/proveedores/detalle',
       label: 'Detalle de proveedores',

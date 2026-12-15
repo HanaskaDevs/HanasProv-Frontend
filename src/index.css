@@ -331,3 +331,50 @@ h1, h2, h3, h4, .font-display {
   .gorro-navideno { animation: none; transform: rotate(-13deg); }
   .foco-titilar { opacity: 1; }
 }
+
+/* Centro de aprobación (15-dic-2026) ------------------------------------- */
+
+/* Papelitos de la celebración cuando un proveedor queda aprobado. */
+@keyframes papel-caer {
+  0% {
+    translate: 0 -10vh;
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  100% {
+    translate: 0 110vh;
+    rotate: 540deg;
+    opacity: 0.9;
+  }
+}
+
+.papel-celebracion {
+  animation: papel-caer 3s linear forwards;
+  opacity: 0;
+}
+
+/* Líneas de espera mientras Hana lee un documento. */
+@keyframes brillo-lectura {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -200% 0;
+  }
+}
+
+.brillo-lectura {
+  background: linear-gradient(90deg, rgb(39 78 97 / 0.08) 25%, rgb(39 78 97 / 0.2) 50%, rgb(39 78 97 / 0.08) 75%);
+  background-size: 200% 100%;
+  animation: brillo-lectura 1.4s linear infinite;
+}
+
+/* Quien pidió menos movimiento no ve caer papelitos ni el brillo de espera. */
+@media (prefers-reduced-motion: reduce) {
+  .papel-celebracion,
+  .brillo-lectura {
+    animation: none;
+  }
+}
