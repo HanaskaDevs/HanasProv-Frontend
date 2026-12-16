@@ -44,9 +44,10 @@ export default function PanoramaAprobacion({
                     {numero(resumen.alcanzables)}
                   </span>
                   <span className="pb-1.5 text-lg font-medium leading-tight sm:text-xl">
-                    {resumen.alcanzables === 1 ? 'proveedor puede quedar' : 'proveedores pueden quedar'}
+                    {resumen.alcanzables === 1 ? 'proveedor está listo' : 'proveedores están listos'}
                     <br />
-                    <span className="text-brand-yellow">{resumen.alcanzables === 1 ? 'aprobado' : 'aprobados'}</span> sin esperar a nadie
+                    para <span className="text-brand-yellow">aprobarse</span>: solo falta{' '}
+                    {resumen.alcanzables === 1 ? 'revisarlo' : 'revisarlos'}
                   </span>
                 </div>
                 <p className="mt-3 max-w-xl text-sm text-white/75">
