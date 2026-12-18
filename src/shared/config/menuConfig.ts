@@ -220,11 +220,11 @@ const SEGUIMIENTO_HOY_ITEM: SubMenuItem = {
   descripcion: 'Arribo, recepción y entrega en vivo de hoy',
 };
 
-// Aprobaciones de arribo: solo Calidad/Sistemas resuelven (ver
-// HorarioEntregaService::verificarAccesoResolverAprobacion) -> NO va en
-// AREA_OPERACION (compartida con Admin), para no llevar a Admin a una
-// pantalla que el backend le va a rechazar con 403 (mismo criterio que ya
-// usaba este archivo con Auditorías/Compras, ver comentario más abajo).
+// Aprobaciones de arribo: desde el 18-dic-2026 las resuelve Bodega según la
+// clasificación (y quien tenga hoy una delegación), con Sistemas de respaldo
+// (ver AprobadoresArriboService en el backend). Sistemas lo lleva fijo en
+// su menú; a los demás se les agrega con conAprobacionesArribo() solo si el
+// backend dice que hoy resuelven (usuario.resuelve_aprobaciones_arribo).
 const APROBACIONES_ARRIBO_ITEM: SubMenuItem = {
   to: '/calendario/aprobaciones',
   label: 'Aprobaciones de arribo',
@@ -272,9 +272,8 @@ const AREA_OPERACION_COMPRAS: MenuItem = {
 };
 
 // Calidad (27-ago-2026, pedido explícito del usuario): SIN Pedidos, SIN
-// Aprobaciones de arribo (esa la resuelve Valeria desde el link del correo
-// de notificación, no navegando el menú -> no hace falta que sea un ítem
-// visible para todo el rol Calidad) y SIN Cambios de Precio.
+// Aprobaciones de arribo (desde el 18-dic-2026 las resuelve Bodega, no
+// Calidad) y SIN Cambios de Precio.
 // Reclamos pasó al área Calidad (22-oct-2026).
 const AREA_OPERACION_CALIDAD: MenuItem = {
   label: 'Operación',
@@ -439,28 +438,6 @@ const MENU_ADMIN: MenuItem[] = [
   AREA_REPORTES,
 ];
 
-/**
- * El menú de Admin para QUIEN RESUELVE LOS ARRIBOS (12-nov-2026).
- *
- * La persona designada (portal.email_aprobacion_arribo) tiene rol Admin, y
- * el ítem solo existía para Calidad: no le salía. El backend ahora la deja
- * entrar por su correo, no por su rol (Usuario::resuelveAprobacionesArribo),
- * así que acá se le agrega el ítem solo a ella; el resto de Admin sigue sin
- * verlo, porque el backend les respondería 403.
- */
-const AREA_OPERACION_CON_APROBACIONES: MenuItem = {
-  label: 'Operación',
-  children: [...(AREA_OPERACION.children ?? []), APROBACIONES_ARRIBO_ITEM],
-};
-
-const MENU_ADMIN_CON_APROBACIONES: MenuItem[] = [
-  { label: 'Inicio', to: '/panel' },
-  AREA_PROVEEDORES,
-  AREA_OPERACION_CON_APROBACIONES,
-  AREA_CALIDAD_ADMIN,
-  AREA_REPORTES,
-];
-
 // Compras NO lleva Auditorías: el backend solo deja auditar a Sistemas,
 // Admin y Calidad (ver AuditoriaService::verificarAcceso y
 // CalificacionRecepcionService::verificarAcceso), así que tenerlo en el menú
@@ -481,9 +458,9 @@ const SEGUIMIENTO_HOY_PLANO: MenuItem = { label: 'Seguimiento de hoy', to: '/cal
  * estilo agrupado que Sistemas/Admin, con "Inicio" + sus áreas -> antes
  * eran menús planos, con pocos ítems sueltos.
  *
- * Calidad se queda SIN Pedidos, SIN Aprobaciones de arribo (esa la
- * resuelve Valeria desde el link del correo, no navegando el menú) y SIN
- * Cambios de Precio -> pedido explícito, esos 3 ítems salen del rol.
+ * Calidad se queda SIN Pedidos, SIN Aprobaciones de arribo (desde el
+ * 18-dic-2026 las resuelve Bodega) y SIN Cambios de Precio -> pedido
+ * explícito, esos 3 ítems salen del rol.
  */
 /**
  * Compras estrena un área propia de Proveedores (10-sep-2026): hasta ahora
@@ -577,31 +554,6 @@ const MENU_CALIDAD: MenuItem[] = [
   AREA_REPORTES_CALIDAD,
 ];
 
-/**
- * El menú de Calidad para QUIEN RESUELVE LOS ARRIBOS (12-nov-2026, pedido
- * del usuario: "al usuario vacurio@hanaska.com que le salga el apartado
- * aprobaciones de arribo").
- *
- * Sigue sin estar para todo el rol Calidad -ver el comentario de
- * AREA_OPERACION_CALIDAD-: lo ve solo la persona cuyo correo es el que
- * recibe esos avisos (portal.email_aprobacion_arribo en el backend, que
- * llega al front como usuario.resuelve_aprobaciones_arribo). Así, el día
- * que esa responsabilidad cambie de persona, se cambia una variable de
- * entorno y el menú la sigue.
- */
-const AREA_OPERACION_CALIDAD_CON_APROBACIONES: MenuItem = {
-  label: 'Operación',
-  children: [...(AREA_OPERACION_CALIDAD.children ?? []), APROBACIONES_ARRIBO_ITEM],
-};
-
-const MENU_CALIDAD_CON_APROBACIONES: MenuItem[] = [
-  { label: 'Inicio', to: '/panel' },
-  AREA_PROVEEDORES_CALIDAD,
-  AREA_OPERACION_CALIDAD_CON_APROBACIONES,
-  AREA_CALIDAD_ROL_CALIDAD,
-  AREA_REPORTES_CALIDAD,
-];
-
 // Catálogo (29-oct-2026, pedido del usuario): mantiene los datos de los
 // productos. Catálogo de productos (códigos BC), Productos por revisar (solo
 // consulta) y Productos por proveedor (editar datos).
@@ -641,6 +593,25 @@ const MENU_BODEGA: MenuItem[] = [{ label: 'Inicio', to: '/panel' }, AREA_OPERACI
 // arribó en el seguimiento de hoy -> no necesita nada más del portal.
 const MENU_GUARDIA: MenuItem[] = [SEGUIMIENTO_HOY_PLANO];
 
+/**
+ * Agrega "Aprobaciones de arribo" al área Operación del menú (o crea el área
+ * si el rol no la tiene). Es para quien hoy resuelve arribos sin ser
+ * Sistemas: los aprobadores de Bodega y sus delegados (18-dic-2026). No
+ * depende del rol: el aprobador o el supervisor puede tener cualquiera.
+ */
+function conAprobacionesArribo(menu: MenuItem[]): MenuItem[] {
+  const tieneElItem = menu.some((area) => area.children?.some((hijo) => hijo.to === APROBACIONES_ARRIBO_ITEM.to));
+  if (tieneElItem) return menu;
+
+  const indice = menu.findIndex((area) => area.label === 'Operación' && area.children);
+  if (indice === -1) {
+    return [...menu, { label: 'Operación', children: [APROBACIONES_ARRIBO_ITEM] }];
+  }
+  return menu.map((area, i) =>
+    i === indice ? { ...area, children: [...(area.children ?? []), APROBACIONES_ARRIBO_ITEM] } : area
+  );
+}
+
 export function obtenerMenu(
   rolActivo: string | null,
   tipoUsuario: 'Interno' | 'Proveedor',
@@ -657,15 +628,22 @@ export function obtenerMenu(
     return MENU_PROVEEDOR_APROBADO;
   }
 
+  const menu = menuDelRol(rolActivo);
+  return resuelveAprobacionesArribo && rolActivo !== ROLES.SISTEMAS && rolActivo !== ROLES.GUARDIA
+    ? conAprobacionesArribo(menu)
+    : menu;
+}
+
+function menuDelRol(rolActivo: string | null): MenuItem[] {
   switch (rolActivo) {
     case ROLES.SISTEMAS:
       return MENU_SISTEMAS;
     case ROLES.ADMIN:
-      return resuelveAprobacionesArribo ? MENU_ADMIN_CON_APROBACIONES : MENU_ADMIN;
+      return MENU_ADMIN;
     case ROLES.CALIDAD:
       // Mismo menú en la web y en la app (pedido explícito, 23-oct-2026).
       // Antes la app solo mostraba Auditorías y ocultaba el resto.
-      return resuelveAprobacionesArribo ? MENU_CALIDAD_CON_APROBACIONES : MENU_CALIDAD;
+      return MENU_CALIDAD;
     case ROLES.COMPRAS:
       return MENU_COMPRAS;
     case ROLES.GUARDIA:

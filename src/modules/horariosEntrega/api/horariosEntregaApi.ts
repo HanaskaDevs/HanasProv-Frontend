@@ -1,9 +1,11 @@
 import apiClient from '../../../shared/api/apiClient';
 import type {
   ClasificacionHorario,
+  ConfiguracionAprobadores,
   HorarioEntrega,
   HorarioHoy,
   HorarioPropio,
+  PanelDelegaciones,
   PedidoDelDia,
   ProveedorParaHorario,
   SemanaFueraPlanificacion,
@@ -100,9 +102,46 @@ export async function solicitarAprobacion(id: number): Promise<SolicitudAprobaci
   return data;
 }
 
-/** Calidad: solicitudes de arribo pendientes de la empresa activa. */
+/** Solicitudes de arribo de hoy por resolver que le tocan a quien entra (Bodega por clasificación). */
 export async function listarSolicitudesAprobacion(): Promise<SolicitudAprobacionArribo[]> {
   const { data } = await apiClient.get<SolicitudAprobacionArribo[]>('/horarios-entrega/aprobaciones');
+  return data;
+}
+
+/** Las de hoy que ya resolvió alguien ("ya la aprobó X"). */
+export async function listarSolicitudesResueltas(): Promise<SolicitudAprobacionArribo[]> {
+  const { data } = await apiClient.get<SolicitudAprobacionArribo[]>('/horarios-entrega/aprobaciones/resueltas');
+  return data;
+}
+
+export async function obtenerDelegaciones(): Promise<PanelDelegaciones> {
+  const { data } = await apiClient.get<PanelDelegaciones>('/horarios-entrega/aprobaciones/delegaciones');
+  return data;
+}
+
+export async function crearDelegacion(datos: {
+  id_usuario_delegado: number;
+  desde: string;
+  hasta: string;
+  id_usuario_titular?: number;
+}): Promise<void> {
+  await apiClient.post('/horarios-entrega/aprobaciones/delegaciones', datos);
+}
+
+export async function anularDelegacion(idDelegacion: number): Promise<void> {
+  await apiClient.delete(`/horarios-entrega/aprobaciones/delegaciones/${idDelegacion}`);
+}
+
+export async function obtenerConfiguracionAprobadores(): Promise<ConfiguracionAprobadores> {
+  const { data } = await apiClient.get<ConfiguracionAprobadores>('/horarios-entrega/aprobaciones/configuracion');
+  return data;
+}
+
+export async function guardarConfiguracionAprobadores(datos: {
+  aprobadores: Record<ClasificacionHorario, string>;
+  supervisores: string[];
+}): Promise<ConfiguracionAprobadores> {
+  const { data } = await apiClient.put<ConfiguracionAprobadores>('/horarios-entrega/aprobaciones/configuracion', datos);
   return data;
 }
 

@@ -141,6 +141,49 @@ export interface SolicitudAprobacionArribo {
   fecha: string;
   solicitado_por: string | null;
   fecha_solicitud: string;
+  /** 18-dic-2026: deciden a qué aprobador de Bodega le llega. */
+  clasificaciones?: ClasificacionHorario[];
+  /** Si la ve por una delegación: de quién (vacío si es propia). */
+  en_reemplazo_de?: string[];
+  estado?: 'Pendiente' | 'Aprobada' | 'Rechazada';
+  resuelto_por?: string | null;
+  fecha_resolucion?: string | null;
+  comentario_resolucion?: string | null;
+}
+
+/** Persona que puede aprobar o recibir una delegación (18-dic-2026). */
+export interface PersonaAprobacion {
+  id_usuario: number | null;
+  nombre: string | null;
+  correo: string;
+  tiene_cuenta: boolean;
+}
+
+export interface DelegacionArribo {
+  id_delegacion: number;
+  titular: { id_usuario: number; nombre: string | null; correo: string };
+  delegado: { id_usuario: number; nombre: string | null; correo: string };
+  clasificaciones: ClasificacionHorario[];
+  desde: string;
+  hasta: string;
+  vigente_hoy: boolean;
+  creado_por: string | null;
+  puede_anular: boolean;
+}
+
+export interface PanelDelegaciones {
+  es_sistemas: boolean;
+  mis_clasificaciones: ClasificacionHorario[];
+  puede_delegar: boolean;
+  max_dias: number;
+  titulares: (PersonaAprobacion & { clasificaciones: ClasificacionHorario[] })[];
+  candidatos: (PersonaAprobacion & { es_aprobador: boolean })[];
+  delegaciones: DelegacionArribo[];
+}
+
+export interface ConfiguracionAprobadores {
+  aprobadores: (PersonaAprobacion & { clasificacion: ClasificacionHorario; etiqueta: string })[];
+  supervisores: PersonaAprobacion[];
 }
 
 /** Pedido que el proveedor debe entregar hoy (modal de seguimiento para Admin/Compras/Calidad). */
