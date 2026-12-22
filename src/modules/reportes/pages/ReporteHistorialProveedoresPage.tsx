@@ -33,8 +33,10 @@ import type { EntregaHistorial, ResumenProveedor } from '../api/historialProveed
  * tablas) en textos, ayudas ni columnas del Excel; eso va solo en estos
  * comentarios.
  *
- * La SALIDA es la programada en el calendario: el portal no registra la
- * hora en que se va el camión.
+ * "Salida prog." es la programada en el calendario. Desde el 22-dic-2026 el
+ * Guardia marca la salida real ("Salida") y con ella sale el "Tiempo en
+ * planta" (llegada -> salida). "Sin salida" cuenta, desde el primer día con
+ * salidas marcadas, a los que llegaron y se fueron sin que nadie la marcara.
  *
  * Acceso: Sistemas, Admin y Compras (pedido del usuario, 12-nov), y Bodega
  * desde el 25-nov.
@@ -208,6 +210,8 @@ export default function ReporteHistorialProveedoresPage() {
           'Espera promedio hasta la recepción (min)': p.espera_promedio ?? '',
           'Tiempo de recepción promedio (min)': p.recepcion_promedio ?? '',
           'Tiempo total promedio (min)': p.en_bodega_promedio ?? '',
+          'Tiempo en planta promedio (min)': p.en_planta_promedio ?? '',
+          'Sin salida marcada': p.sin_salida_marcada ?? '',
           Recibidas: p.recibidas,
         })),
         'Por proveedor',
@@ -232,6 +236,8 @@ export default function ReporteHistorialProveedoresPage() {
         'Tiempo de recepción (min)': e.segundos_recepcion === null ? '' : Math.round((e.segundos_recepcion / 60) * 10) / 10,
         'Tiempo total (min)': e.segundos_en_bodega === null ? '' : Math.round((e.segundos_en_bodega / 60) * 10) / 10,
         'Salida programada': e.hora_salida ?? '',
+        Salida: e.hora_salida_real ?? '',
+        'Tiempo en planta (min)': e.segundos_en_planta === null ? '' : Math.round((e.segundos_en_planta / 60) * 10) / 10,
         Documento: e.nro_documento_bc ?? '',
         Estado: ESTADOS[e.estado_final].etiqueta,
         Aprobación: textoAprobacion(e.aprobacion),
@@ -375,7 +381,16 @@ function TablaPorProveedor({ filas }: { filas: ResumenProveedor[] }) {
             <th className="px-3 py-2.5 text-center" title="Promedio desde que llegó hasta que se cerró la orden">
               Tiempo total promedio
             </th>
+            <th className="px-3 py-2.5 text-center" title="Promedio desde que llegó hasta que el Guardia marcó su salida">
+              Tiempo en planta promedio
+            </th>
             <th className="px-3 py-2.5 text-center">Sin arribo</th>
+            <th
+              className="px-3 py-2.5 text-center"
+              title="Llegaron y se fueron sin que se marcara la salida (días anteriores a hoy)"
+            >
+              Sin salida
+            </th>
           </tr>
         </thead>
         <tbody className="divide-y divide-brand-900/6">
@@ -406,8 +421,14 @@ function TablaPorProveedor({ filas }: { filas: ResumenProveedor[] }) {
                 <td className={`px-3 py-2.5 text-center tabular-nums ${textoEnBodega(p.en_bodega_promedio === null ? null : p.en_bodega_promedio * 60).clase}`}>
                   {textoEnBodega(p.en_bodega_promedio === null ? null : p.en_bodega_promedio * 60).texto}
                 </td>
+                <td className={`px-3 py-2.5 text-center tabular-nums ${textoEnBodega(p.en_planta_promedio === null ? null : p.en_planta_promedio * 60).clase}`}>
+                  {textoEnBodega(p.en_planta_promedio === null ? null : p.en_planta_promedio * 60).texto}
+                </td>
                 <td className="px-3 py-2.5 text-center tabular-nums text-brand-900/40">
                   {p.sin_arribo_marcado || '—'}
+                </td>
+                <td className="px-3 py-2.5 text-center tabular-nums text-brand-900/40">
+                  {p.sin_salida_marcada || '—'}
                 </td>
               </tr>
             );
@@ -451,6 +472,10 @@ function TablaEntregas({ filas }: { filas: EntregaHistorial[] }) {
               Tiempo total
             </th>
             <th className="px-3 py-2.5 text-center" title="Salida programada en el calendario">Salida prog.</th>
+            <th className="px-3 py-2.5 text-center" title="Hora en que el Guardia marcó la salida">Salida</th>
+            <th className="px-3 py-2.5 text-center" title="Desde que llegó hasta que el Guardia marcó su salida">
+              Tiempo en planta
+            </th>
             <th className="px-3 py-2.5">Estado</th>
           </tr>
         </thead>
@@ -484,6 +509,10 @@ function TablaEntregas({ filas }: { filas: EntregaHistorial[] }) {
                   {textoEnBodega(e.segundos_en_bodega).texto}
                 </td>
                 <td className="px-3 py-2.5 text-center tabular-nums text-brand-900/45">{e.hora_salida ?? '—'}</td>
+                <td className="px-3 py-2.5 text-center tabular-nums font-medium">{e.hora_salida_real ?? '—'}</td>
+                <td className={`px-3 py-2.5 text-center tabular-nums ${textoEnBodega(e.segundos_en_planta).clase}`}>
+                  {textoEnBodega(e.segundos_en_planta).texto}
+                </td>
                 <td className="px-3 py-2.5">
                   <Badge tone={estado.tono}>{estado.etiqueta}</Badge>
                   {e.aprobacion && (

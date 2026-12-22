@@ -96,6 +96,21 @@ export async function marcarArribo(id: number): Promise<HorarioHoy> {
   return data;
 }
 
+/**
+ * El Guardia (o Sistemas/Calidad) marca que el proveedor se fue (22-dic-2026).
+ * Solo con el arribo registrado; en turnos seguidos queda en todo el bloque.
+ */
+export async function marcarSalida(id: number): Promise<HorarioHoy> {
+  const { data } = await apiClient.post<HorarioHoy>(`/horarios-entrega/${id}/marcar-salida`);
+  return data;
+}
+
+/** Deshace la salida de hoy marcada por error (después se vuelve a marcar). */
+export async function deshacerSalida(id: number): Promise<HorarioHoy> {
+  const { data } = await apiClient.post<HorarioHoy>(`/horarios-entrega/${id}/deshacer-salida`);
+  return data;
+}
+
 /** El Guardia pide aprobación de un arribo tardío (horario ya Rechazado). */
 export async function solicitarAprobacion(id: number): Promise<SolicitudAprobacionArribo> {
   const { data } = await apiClient.post<SolicitudAprobacionArribo>(`/horarios-entrega/${id}/solicitar-aprobacion`);

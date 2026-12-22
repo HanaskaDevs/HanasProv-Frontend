@@ -17,7 +17,10 @@ import BarraBusqueda from '../../../shared/components/BarraBusqueda';
  *  "avanza solo" cada vez que refresca. */
 const INTERVALO_REFRESCO_MS = 20_000;
 
-type TipoAccion = 'arribo' | 'solicitar-aprobacion';
+type TipoAccion = 'arribo' | 'solicitar-aprobacion' | 'salida' | 'deshacer-salida';
+
+/** Estados en los que el proveedor ya está adentro: se le puede marcar la salida (22-dic-2026). */
+const ESTADOS_CON_ARRIBO = ['Arribo', 'En_Recepcion', 'Recibido'];
 
 /** Mínimo de letras para buscar: con una sola salen casi todos. */
 const MINIMO_BUSQUEDA = 2;
@@ -64,6 +67,10 @@ interface AccionPendiente {
  *  (pedido explícito del usuario, 27-ago-2026: "seguimiento de hoy solo
  *  Sistemas y el guardia"). Ya NO existe "Marcar entregado": En_Recepcion
  *  y Recibido llegan automáticos desde SIGH.
+ *
+ *  "Marcar salida" (22-dic-2026, pedido del usuario): cuando el proveedor ya
+ *  llegó (arribo marcado o aprobado), esté o no recibido. Ya marcada, se ve
+ *  la hora y "Deshacer salida" por si se marcó por error (solo hoy).
  */
 function BotonesAccion({
   horario,
@@ -81,8 +88,17 @@ function BotonesAccion({
   const mostrarBotonSolicitar = horario.estado === 'Rechazado' && !horario.tiene_solicitud_pendiente && !fueraDePlan;
   const mostrarAvisoPendiente = horario.estado === 'Rechazado' && horario.tiene_solicitud_pendiente && !fueraDePlan;
   const mostrarAvisoSinTolerancia = horario.estado === 'Rechazado' && fueraDePlan;
+  const mostrarBotonSalida = ESTADOS_CON_ARRIBO.includes(horario.estado) && !horario.hora_salida_real;
+  const mostrarSalida = !!horario.hora_salida_real;
 
-  if (!mostrarBotonArribo && !mostrarBotonSolicitar && !mostrarAvisoPendiente && !mostrarAvisoSinTolerancia) {
+  if (
+    !mostrarBotonArribo &&
+    !mostrarBotonSolicitar &&
+    !mostrarAvisoPendiente &&
+    !mostrarAvisoSinTolerancia &&
+    !mostrarBotonSalida &&
+    !mostrarSalida
+  ) {
     return null;
   }
 
@@ -109,6 +125,25 @@ function BotonesAccion({
       )}
       {mostrarAvisoSinTolerancia && (
         <span className="text-[11px] text-red-700/80 italic">Pasó la tolerancia: no se registra el arribo</span>
+      )}
+      {mostrarBotonSalida && (
+        <Button variant="secondary" className={claseBoton} onClick={() => onPedirConfirmacion({ tipo: 'salida', horario })}>
+          Marcar salida
+        </Button>
+      )}
+      {mostrarSalida && (
+        <span className={compacto ? 'flex items-center gap-2' : 'flex items-center justify-between gap-2'}>
+          <span className="text-xs text-brand-900/60">
+            Salió a las <span className="font-semibold tabular-nums text-brand-900">{horario.hora_salida_real}</span>
+          </span>
+          <Button
+            variant="ghost"
+            className="text-xs px-2 py-1"
+            onClick={() => onPedirConfirmacion({ tipo: 'deshacer-salida', horario })}
+          >
+            Deshacer salida
+          </Button>
+        </span>
       )}
     </div>
   );
@@ -145,6 +180,7 @@ function FilaSeguimiento({
       <td className="py-2.5 px-2">
         <BadgeEstadoHorario estado={horario.estado} />
       </td>
+      <td className="py-2.5 px-2 tabular-nums">{horario.hora_arribo_real ?? '—'}</td>
       <td className="py-2.5 px-2 text-brand-900/60 font-mono text-xs">{horario.nro_documento_bc ?? '—'}</td>
       <td className="py-2.5 px-4 text-right whitespace-nowrap">
         <BotonesAccion horario={horario} onPedirConfirmacion={onPedirConfirmacion} compacto />
@@ -199,6 +235,12 @@ function TarjetaSeguimiento({
       {horario.nro_documento_bc && (
         <p className="text-xs text-brand-900/50">
           Documento BC: <span className="font-mono">{horario.nro_documento_bc}</span>
+        </p>
+      )}
+
+      {horario.hora_arribo_real && (
+        <p className="text-xs text-brand-900/50">
+          Llegó a las <span className="font-semibold tabular-nums text-brand-900">{horario.hora_arribo_real}</span>
         </p>
       )}
 
@@ -282,6 +324,18 @@ function useRelojEnVivo() {
 }
 
 const TEXTOS_ACCION: Record<TipoAccion, { titulo: string; pregunta: string; boton: string }> = {
+  salida: {
+    titulo: 'Confirmar salida del proveedor',
+    pregunta:
+      '¿Confirmas que este proveedor se fue AHORA? Si hoy tiene turnos seguidos, la salida queda en todos. Después deja de aparecer en la lista.',
+    boton: 'Sí, marcar salida',
+  },
+  'deshacer-salida': {
+    titulo: 'Deshacer la salida',
+    pregunta:
+      'Se borra la salida marcada y el proveedor vuelve a la lista. Cuando se vaya de verdad, márcala otra vez.',
+    boton: 'Sí, deshacer',
+  },
   arribo: {
     titulo: 'Confirmar arribo del proveedor',
     pregunta: '¿Confirmas que este proveedor llegó AHORA a recepción?',
@@ -342,14 +396,31 @@ function ModalConfirmacion({
             <span className="text-brand-900/50">Hora programada</span>
             <span className="font-medium text-brand-900">{horario.hora_llegada}</span>
           </div>
-          <div className="flex justify-between px-3 py-2 bg-brand-900/4">
-            <span className="text-brand-900/50">
-              {tipo === 'arribo' ? 'Hora de arribo a registrar' : 'Hora de la solicitud'}
-            </span>
-            <span className="font-semibold text-brand-900 tabular-nums">
-              {ahora.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
-            </span>
-          </div>
+          {(tipo === 'salida' || tipo === 'deshacer-salida') && horario.hora_arribo_real && (
+            <div className="flex justify-between px-3 py-2">
+              <span className="text-brand-900/50">Llegó a las</span>
+              <span className="font-medium text-brand-900 tabular-nums">{horario.hora_arribo_real}</span>
+            </div>
+          )}
+          {tipo === 'deshacer-salida' ? (
+            <div className="flex justify-between px-3 py-2 bg-brand-900/4">
+              <span className="text-brand-900/50">Salida que se borra</span>
+              <span className="font-semibold text-brand-900 tabular-nums">{horario.hora_salida_real}</span>
+            </div>
+          ) : (
+            <div className="flex justify-between px-3 py-2 bg-brand-900/4">
+              <span className="text-brand-900/50">
+                {tipo === 'arribo'
+                  ? 'Hora de arribo a registrar'
+                  : tipo === 'salida'
+                    ? 'Hora de salida a registrar'
+                    : 'Hora de la solicitud'}
+              </span>
+              <span className="font-semibold text-brand-900 tabular-nums">
+                {ahora.toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+              </span>
+            </div>
+          )}
         </div>
 
         {error && <p className="text-xs text-brand-wine">{error}</p>}
@@ -430,10 +501,19 @@ function SeguimientoContenido() {
   }
 
   const confirmar = useMutation<unknown, unknown, AccionPendiente>({
-    mutationFn: (accion: AccionPendiente) =>
-      accion.tipo === 'arribo'
-        ? horariosEntregaApi.marcarArribo(accion.horario.id_horario_entrega_proveedor)
-        : horariosEntregaApi.solicitarAprobacion(accion.horario.id_horario_entrega_proveedor),
+    mutationFn: (accion: AccionPendiente) => {
+      const id = accion.horario.id_horario_entrega_proveedor;
+      switch (accion.tipo) {
+        case 'arribo':
+          return horariosEntregaApi.marcarArribo(id);
+        case 'salida':
+          return horariosEntregaApi.marcarSalida(id);
+        case 'deshacer-salida':
+          return horariosEntregaApi.deshacerSalida(id);
+        default:
+          return horariosEntregaApi.solicitarAprobacion(id);
+      }
+    },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['horarios-entrega-hoy'] });
       cerrarModal();
@@ -455,7 +535,7 @@ function SeguimientoContenido() {
           Seguimiento de entregas de hoy
         </h1>
         <p className="text-brand-900/50 text-xs mt-0.5">
-          Se actualiza solo cada {INTERVALO_REFRESCO_MS / 1000}s. Los ya recibidos dejan de aparecer aquí.
+          Se actualiza solo cada {INTERVALO_REFRESCO_MS / 1000}s. Cada proveedor deja de aparecer aquí cuando se marca su salida.
         </p>
       </div>
 
@@ -520,7 +600,7 @@ function SeguimientoContenido() {
       ) : visibles.length === 0 ? (
         <Card>
           <p className="text-sm text-brand-900/60 text-center py-10">
-            No hay entregas pendientes para hoy (o ya se completaron todas).
+            No hay entregas pendientes para hoy (o todos los que llegaron ya salieron).
           </p>
         </Card>
       ) : (
@@ -536,6 +616,7 @@ function SeguimientoContenido() {
                     <th className="py-2 px-2">Proveedor</th>
                     <th className="py-2 px-2">Clasificación</th>
                     <th className="py-2 px-2">Estado</th>
+                    <th className="py-2 px-2">Llegó</th>
                     <th className="py-2 px-2">Documento BC</th>
                     <th className="py-2 px-4"></th>
                   </tr>

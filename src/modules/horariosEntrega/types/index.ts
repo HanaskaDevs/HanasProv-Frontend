@@ -59,8 +59,9 @@ export interface HorarioPropio extends HorarioEntrega {
  * programada sin que el Guardia marque arribo). Arribo se marca a mano
  * (Guardia) o vía una Solicitud de Aprobación resuelta por Calidad si el
  * horario ya cayó en Rechazado. En_Recepcion y Recibido YA NO se marcan a
- * mano: los pone en automático el job que lee SIGH. Una vez Recibido, la
- * fila deja de aparecer en /horarios-entrega/hoy.
+ * mano: los pone en automático el job que lee SIGH. Desde el 22-dic-2026 la
+ * fila deja de aparecer en /horarios-entrega/hoy cuando el Guardia marca la
+ * salida (antes, al quedar Recibido).
  */
 // No_Llego solo sale en la sección de pedidos fuera de planificación: un
 // turno de un día que ya pasó sin arribo.
@@ -122,6 +123,8 @@ export interface HorarioHoy extends HorarioEntrega {
   nro_documento_bc: string | null;
   /** "HH:MM" real en que SIGH confirmó EstadoPedido = 'N' (Recibido), null si aún no. */
   hora_recibido_real: string | null;
+  /** "HH:MM" en que el Guardia marcó la salida (22-dic-2026), null si todavía no se fue. */
+  hora_salida_real: string | null;
   /** true si ya hay una Solicitud_Aprobacion_Arribo Pendiente para hoy (Rechazado esperando a Calidad). */
   tiene_solicitud_pendiente: boolean;
   /** ¿Tiene orden de compra con entrega hoy? null = no se pudo saber (04-dic-2026). */

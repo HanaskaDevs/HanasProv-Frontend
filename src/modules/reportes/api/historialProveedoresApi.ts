@@ -17,8 +17,12 @@ export interface EntregaHistorial {
   hora_arribo: string | null;
   /** Positivo = llegó tarde, negativo = antes, null = sin arribo marcado. */
   minutos_atraso: number | null;
-  /** Salida PROGRAMADA del calendario. El portal no registra la salida real. */
+  /** Salida PROGRAMADA del calendario. La real es hora_salida_real. */
   hora_salida: string | null;
+  /** Salida real, marcada por el Guardia (22-dic-2026). null = no se marcó. */
+  hora_salida_real: string | null;
+  /** Tiempo en planta: segundos de la llegada a la salida. null = falta alguna de las dos. */
+  segundos_en_planta: number | null;
   /**
    * Recepción = primer producto registrado en bodega; hora_entregado =
    * cierre de la recepción (desde el 12-nov). Ver segundos_recepcion.
@@ -75,6 +79,13 @@ export interface ResumenProveedor {
   recepcion_promedio: number | null;
   /** Promedio del tiempo en bodega (llegada → cierre de la orden), en minutos. */
   en_bodega_promedio: number | null;
+  /** Promedio del tiempo en planta (llegada → salida), en minutos. */
+  en_planta_promedio: number | null;
+  /**
+   * Llegaron y se fueron sin que se marcara la salida (días cerrados desde
+   * salidas_desde). null = todavía no se marcó ninguna salida en la empresa.
+   */
+  sin_salida_marcada: number | null;
 }
 
 export interface HistorialProveedores {
@@ -82,6 +93,8 @@ export interface HistorialProveedores {
   hasta: string;
   /** Tope de días que admite el backend (3 meses). */
   max_dias: number;
+  /** Primer día con una salida marcada (22-dic-2026); null si no hay ninguna. */
+  salidas_desde: string | null;
   entregas: EntregaHistorial[];
   por_proveedor: ResumenProveedor[];
 }
