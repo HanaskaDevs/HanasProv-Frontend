@@ -127,7 +127,6 @@ function FilaDocumento({ documento, pestana }: { documento: DocumentoFactura; pe
           {nombreDocumento(documento)}
           {documento.referencia && documento.numero ? ` · Ref. ${documento.referencia}` : ''}
         </p>
-        {/* Texto y no enlace: el proveedor que aún es aspirante no tiene la sección Pedidos. */}
         {documento.pedido && <p className="text-xs text-brand-900/50">Pedido {documento.pedido}</p>}
       </td>
       <td className="px-3 py-3 whitespace-nowrap">{fechaLegible(documento.fecha_emision)}</td>

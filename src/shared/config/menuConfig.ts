@@ -419,8 +419,8 @@ const MENU_PROVEEDOR_APROBADO: MenuItem[] = [
 ];
 
 // Mientras el proveedor está "Aspirante" (todavía no aprobado), estas
-// secciones no le aplican -> ni siquiera puede tener pedidos ni
-// reclamos todavía, y las políticas son para proveedores ya activos.
+// secciones no le aplican: los reclamos y las políticas son para
+// proveedores ya activos.
 // "Calificación" SÍ la puede ver -> es donde sigue el estado de su
 // propia postulación (Ficha/Documentación/Productos).
 //
@@ -428,7 +428,11 @@ const MENU_PROVEEDOR_APROBADO: MenuItem[] = [
 // figuran como aspirantes ya le venden a Hanaska desde antes del portal y
 // tienen facturas por cobrar. Quién puede verlas lo decide el backend
 // (FacturasProveedorService), no el estado de la postulación.
-const ETIQUETAS_OCULTAS_PARA_ASPIRANTE = ['Pedidos', 'Reclamos', 'Políticas'];
+//
+// "Pedidos" tampoco se oculta (28-dic-2026, pedido del usuario): 180 de los
+// 204 aspirantes ya reciben pedidos de Hanaska (6125 en el portal) y no los
+// veían. El backend nunca filtró por estado: solo los escondía el menú.
+const ETIQUETAS_OCULTAS_PARA_ASPIRANTE = ['Reclamos', 'Políticas'];
 
 const MENU_SISTEMAS: MenuItem[] = [
   INICIO,
@@ -634,7 +638,7 @@ export function obtenerMenu(
 ): MenuItem[] {
   if (tipoUsuario === 'Proveedor') {
     if (esAspirante) {
-      // El aspirante todavía no tiene Pedidos, Reclamos ni Políticas
+      // El aspirante todavía no tiene Reclamos ni Políticas
       // (ver comentario arriba). "Inicio" ya viene incluido en
       // MENU_PROVEEDOR (no hace falta agregarlo a mano acá).
       return MENU_PROVEEDOR.filter((item) => !ETIQUETAS_OCULTAS_PARA_ASPIRANTE.includes(item.label));
