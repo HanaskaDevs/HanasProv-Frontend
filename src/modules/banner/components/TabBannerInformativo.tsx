@@ -8,6 +8,8 @@ import Card from '../../../shared/components/Card';
 import Button from '../../../shared/components/Button';
 import Spinner from '../../../shared/components/Spinner';
 import { marcaActual, recordarCierre } from '../utils/cierreBanner';
+import ModalNotaNoticia from './ModalNotaNoticia';
+import { etiquetaCategoria } from '../../noticias/utils/noticias';
 
 function mensajeDeError(error: unknown, porDefecto: string): string {
   if (isAxiosError(error)) {
@@ -37,6 +39,8 @@ export default function TabBannerInformativo() {
   const [errorArchivo, setErrorArchivo] = useState<string | null>(null);
   const [vistaPrevia, setVistaPrevia] = useState<string | null>(null);
   const [progreso, setProgreso] = useState<number | null>(null);
+  // Pieza cuya nota de Noticias se está editando (28-dic-2026).
+  const [piezaNota, setPiezaNota] = useState<PiezaBanner | null>(null);
 
   const { data: banner, isLoading } = useQuery({
     queryKey: ['banner-admin'],
@@ -350,6 +354,8 @@ export default function TabBannerInformativo() {
           Puedes subir una sola imagen, varias (se muestran como carrusel, en orden) o un video.
           Imágenes JPG, PNG, WEBP o GIF; videos MP4 o WEBM, hasta {banner?.max_mb ?? 20} MB.
           Con las flechas ← → cambias el orden en que aparecen.
+          Cada pieza aparece también en <strong>Noticias</strong>, la revista del portal que ven todos los roles menos el
+          Guardia: con <strong>Nota para Noticias</strong> le escribes el titular, el resumen y el contexto.
         </p>
 
         {reordenar.isError && (
@@ -438,6 +444,27 @@ export default function TabBannerInformativo() {
                       onClick={() => borrarPieza.mutate(pieza.id_banner_informativo)}
                     >
                       Eliminar
+                    </Button>
+                  </div>
+
+                  {/* Noticias (28-dic-2026): estado de la nota y acceso a editarla. */}
+                  <div className="mt-2 flex flex-col gap-1.5 border-t border-brand-900/10 pt-2">
+                    <span className="text-xs text-brand-900/55">
+                      {pieza.en_noticias ? (
+                        <>
+                          En Noticias · {etiquetaCategoria(pieza.noticia_categoria)}
+                          {!pieza.noticia_texto && <span className="text-brand-wine"> · sin nota</span>}
+                        </>
+                      ) : (
+                        'Fuera de Noticias'
+                      )}
+                    </span>
+                    <Button
+                      variant="secondary"
+                      className="w-full px-2.5 py-1 text-xs"
+                      onClick={() => setPiezaNota(pieza)}
+                    >
+                      Nota para Noticias
                     </Button>
                   </div>
                 </div>
@@ -544,6 +571,16 @@ export default function TabBannerInformativo() {
           </div>
         </div>
       </Card>
+      {piezaNota && (
+        <ModalNotaNoticia
+          pieza={piezaNota}
+          onCerrar={() => setPiezaNota(null)}
+          onGuardado={() => {
+            refrescar();
+            queryClient.invalidateQueries({ queryKey: ['noticias'] });
+          }}
+        />
+      )}
     </div>
   );
 }

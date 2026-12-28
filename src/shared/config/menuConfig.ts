@@ -151,6 +151,13 @@ const PEDIDOS: MenuItem = { label: 'Pedidos', to: '/pedidos' };
 // proveedor: los roles internos no tienen facturas propias que consultar.
 const FACTURAS: MenuItem = { label: 'Facturas', to: '/facturas' };
 
+// Noticias (28-dic-2026, pedido del usuario): la revista del portal con las
+// piezas del banner informativo. Todos los roles menos el Guardia (el
+// backend lo bloquea en NoticiaService). Va al lado de Inicio en todos los
+// menús para que se encuentre igual sin importar el rol.
+const NOTICIAS: MenuItem = { label: 'Noticias', to: '/noticias' };
+const INICIO: MenuItem = { label: 'Inicio', to: '/panel' };
+
 const RECLAMOS: MenuItem = {
   label: 'Reclamos',
   children: [RECLAMOS_ABIERTOS, RECLAMOS_CERRADOS],
@@ -382,7 +389,8 @@ const AREA_REPORTES: MenuItem = {
 // ---------------------------------------------------------------------------
 
 const MENU_PROVEEDOR: MenuItem[] = [
-  { label: 'Inicio', to: '/panel' },
+  INICIO,
+  NOTICIAS,
   { label: 'Mi Ficha', to: '/mi-ficha' },
   { label: 'Documentación', to: '/documentos' },
   { label: 'Ficha Productos', to: '/productos' },
@@ -400,7 +408,8 @@ const MENU_PROVEEDOR: MenuItem[] = [
 // "Ficha Productos" pasa a llamarse "Mis Productos" -> ya no está
 // "llenando una ficha", es su catálogo activo de productos.
 const MENU_PROVEEDOR_APROBADO: MenuItem[] = [
-  { label: 'Inicio', to: '/panel' },
+  INICIO,
+  NOTICIAS,
   { label: 'Mis Productos', to: '/productos' },
   { label: 'Calificación', to: '/calificacion' },
   PEDIDOS,
@@ -422,7 +431,8 @@ const MENU_PROVEEDOR_APROBADO: MenuItem[] = [
 const ETIQUETAS_OCULTAS_PARA_ASPIRANTE = ['Pedidos', 'Reclamos', 'Políticas'];
 
 const MENU_SISTEMAS: MenuItem[] = [
-  { label: 'Inicio', to: '/panel' },
+  INICIO,
+  NOTICIAS,
   AREA_PROVEEDORES,
   AREA_OPERACION_SISTEMAS,
   AREA_CALIDAD_SISTEMAS,
@@ -431,7 +441,8 @@ const MENU_SISTEMAS: MenuItem[] = [
 ];
 
 const MENU_ADMIN: MenuItem[] = [
-  { label: 'Inicio', to: '/panel' },
+  INICIO,
+  NOTICIAS,
   AREA_PROVEEDORES,
   AREA_OPERACION,
   AREA_CALIDAD_ADMIN,
@@ -493,7 +504,8 @@ const AREA_REPORTES_COMPRAS: MenuItem = {
 };
 
 const MENU_COMPRAS: MenuItem[] = [
-  { label: 'Inicio', to: '/panel' },
+  INICIO,
+  NOTICIAS,
   AREA_PROVEEDORES_COMPRAS,
   AREA_OPERACION_COMPRAS,
   AREA_REPORTES_COMPRAS,
@@ -547,7 +559,8 @@ const AREA_PROVEEDORES_CALIDAD: MenuItem = {
 };
 
 const MENU_CALIDAD: MenuItem[] = [
-  { label: 'Inicio', to: '/panel' },
+  INICIO,
+  NOTICIAS,
   AREA_PROVEEDORES_CALIDAD,
   AREA_OPERACION_CALIDAD,
   AREA_CALIDAD_ROL_CALIDAD,
@@ -571,7 +584,7 @@ const AREA_PRODUCTOS_CATALOGO: MenuItem = {
   ],
 };
 
-const MENU_CATALOGO: MenuItem[] = [{ label: 'Inicio', to: '/panel' }, AREA_PRODUCTOS_CATALOGO];
+const MENU_CATALOGO: MenuItem[] = [INICIO, NOTICIAS, AREA_PRODUCTOS_CATALOGO];
 
 // Bodega (25-nov-2026, pedido del usuario): solo consulta. Pedidos (todas
 // las bodegas), Calendario de horarios (con Modo TV), Pedidos fuera de
@@ -587,10 +600,11 @@ const AREA_REPORTES_BODEGA: MenuItem = {
   children: [REPORTE_HISTORIAL_PROVEEDORES],
 };
 
-const MENU_BODEGA: MenuItem[] = [{ label: 'Inicio', to: '/panel' }, AREA_OPERACION_BODEGA, AREA_REPORTES_BODEGA];
+const MENU_BODEGA: MenuItem[] = [INICIO, NOTICIAS, AREA_OPERACION_BODEGA, AREA_REPORTES_BODEGA];
 
 // El Guardia es un rol de un solo propósito: marcar que un proveedor
 // arribó en el seguimiento de hoy -> no necesita nada más del portal.
+// Tampoco Noticias (pedido del usuario, 28-dic-2026: "menos al guardia").
 const MENU_GUARDIA: MenuItem[] = [SEGUIMIENTO_HOY_PLANO];
 
 /**

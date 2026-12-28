@@ -51,6 +51,7 @@ const RevisionComprasPage = lazyPagina(() => import('../modules/revisionCompras/
 const CalificacionPage = lazyPagina(() => import('../modules/calificacion/pages/CalificacionPage'));
 const PedidosPage = lazyPagina(() => import('../modules/pedidos/pages/PedidosPage'));
 const FacturasPage = lazyPagina(() => import('../modules/facturas/pages/FacturasPage'));
+const NoticiasPage = lazyPagina(() => import('../modules/noticias/pages/NoticiasPage'));
 const CentroAprobacionPage = lazyPagina(() => import('../modules/centroAprobacion/pages/CentroAprobacionPage'));
 const ReclamosAbiertosPage = lazyPagina(() => import('../modules/reclamos/pages/ReclamosAbiertosPage'));
 const ReclamosCerradosPage = lazyPagina(() => import('../modules/reclamos/pages/ReclamosCerradosPage'));
@@ -143,6 +144,7 @@ export default function AppRoutes() {
           <Route path="/calificacion" element={<CalificacionPage />} />
           <Route path="/pedidos" element={<PedidosPage />} />
           <Route path="/facturas" element={<FacturasPage />} />
+          <Route path="/noticias" element={<NoticiasPage />} />
           <Route path="/reclamos/abiertos" element={<ReclamosAbiertosPage />} />
           <Route path="/reclamos/cerrados" element={<ReclamosCerradosPage />} />
           <Route path="/cambios-precio" element={<CambiosPrecioPage />} />

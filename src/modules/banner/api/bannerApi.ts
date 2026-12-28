@@ -1,4 +1,5 @@
 import apiClient from '../../../shared/api/apiClient';
+import type { CategoriaNoticia } from '../../noticias/api/noticiasApi';
 
 export interface PiezaBanner {
   id_banner_informativo: number;
@@ -8,7 +9,29 @@ export interface PiezaBanner {
   tipo_media: 'imagen' | 'video' | null;
   url_media: string | null;
   activo: boolean;
+  /**
+   * La nota de esta pieza en Noticias (28-dic-2026). Titular y resumen van
+   * aparte de titulo/descripcion: esos se ven en el aviso al iniciar sesión,
+   * y cambiarlos hace que el aviso le vuelva a aparecer a todos.
+   */
+  en_noticias: boolean;
+  noticia_titulo: string | null;
+  noticia_resumen: string | null;
+  noticia_categoria: CategoriaNoticia | null;
+  noticia_texto: string | null;
+  /** AAAA-MM-DD; vacía = la fecha en que se subió la pieza. */
+  noticia_fecha: string | null;
 }
+
+/** Lo que se edita de la nota. Un texto vacío ('') la borra. */
+export type DatosNotaPieza = {
+  en_noticias?: boolean;
+  noticia_titulo?: string;
+  noticia_resumen?: string;
+  noticia_categoria?: CategoriaNoticia | '';
+  noticia_texto?: string;
+  noticia_fecha?: string;
+};
 
 export type AudienciaBanner = 'todos' | 'internos' | 'proveedores';
 
@@ -89,7 +112,7 @@ export async function crearPieza(
 
 export async function actualizarPieza(
   id: number,
-  datos: { media?: File; titulo?: string; descripcion?: string; orden?: number; activo?: boolean }
+  datos: { media?: File; titulo?: string; descripcion?: string; orden?: number; activo?: boolean } & DatosNotaPieza
 ): Promise<PiezaBanner> {
   const { data } = await apiClient.post(`/configuraciones/banner-informativo/piezas/${id}`, aFormData(datos));
   return data;
