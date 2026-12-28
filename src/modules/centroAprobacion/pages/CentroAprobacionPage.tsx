@@ -107,6 +107,7 @@ function Contenido() {
   const refrescar = useCallback(() => queryClient.invalidateQueries({ queryKey: [CLAVE] }), [queryClient]);
 
   const proveedores = useMemo(() => panorama.data?.proveedores ?? [], [panorama.data]);
+  const yaAprobados = useMemo(() => panorama.data?.proveedores_ya_aprobados ?? [], [panorama.data]);
   const siguiente = useMemo(
     () => (permisos ? proveedores.find((p) => accionPosible(p, permisos) !== null) : undefined),
     [proveedores, permisos]
@@ -355,8 +356,8 @@ function Contenido() {
         {pestana === 'proveedores' && (
           <PestanaProveedores
             proveedores={proveedores}
+            aprobados={yaAprobados}
             permisos={permisos}
-            conteoTurnos={resumen.turno}
             ocupado={abriendo}
             onFicha={abrirFicha}
             onDocumentos={(p) => void abrirDocumentos(p)}

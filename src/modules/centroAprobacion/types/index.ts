@@ -92,6 +92,8 @@ export interface Panorama {
   lectura_asistida: EstadoLecturaAsistida;
   resumen: ResumenCentro;
   proveedores: ProveedorPorAprobar[];
+  /** Los ya aprobados, para el filtro "Aprobados" (28-dic-2026). */
+  proveedores_ya_aprobados?: ProveedorPorAprobar[];
 }
 
 export type EstadoSenal = 'ok' | 'alerta' | 'duda' | 'dato';

@@ -1,16 +1,46 @@
 import { useMemo, useState } from 'react';
 import Avatar from '../../../shared/components/Avatar';
 import BarraBusqueda from '../../../shared/components/BarraBusqueda';
-import type { PermisosCentro, ProveedorPorAprobar, Turno } from '../types';
+import type { PermisosCentro, ProveedorPorAprobar } from '../types';
 import { normalizar } from '../utils/formato';
 import { ChipEspera, ListaVacia, PasosProveedor, PastillaFiltro, PieDeLista } from './piezas';
 
 const POR_PAGINA = 15;
 
-const TURNOS: { valor: Turno; etiqueta: string }[] = [
-  { valor: 'revision', etiqueta: 'Listos para revisar' },
-  { valor: 'compras', etiqueta: 'Esperan primera revisión' },
-  { valor: 'proveedor', etiqueta: 'Esperan al proveedor' },
+/**
+ * Filtros de la lista (28-dic-2026, pedido del usuario: "Esperan primera
+ * revisión" y "Esperan al proveedor" no se entendían). Ahora cada uno dice
+ * QUÉ hay que revisar, y "Aprobados" reemplaza a "Solo los que ya nos venden".
+ */
+type Filtro = 'todos' | 'listos' | 'documentos' | 'productos' | 'aprobados';
+
+const tieneDocumentosPorRevisar = (p: ProveedorPorAprobar) =>
+  p.conteos.documentos_por_revisar > 0 && p.pasos.documentos !== 'sin_registrar';
+const tieneProductosPorRevisar = (p: ProveedorPorAprobar) =>
+  p.conteos.productos_en_calidad + p.conteos.productos_en_compras > 0;
+
+const FILTROS: { valor: Filtro; etiqueta: string; ayuda: string }[] = [
+  { valor: 'todos', etiqueta: 'Por aprobar', ayuda: 'Todos los proveedores que todavía no están aprobados.' },
+  {
+    valor: 'listos',
+    etiqueta: 'Listos para revisar',
+    ayuda: 'Quedan aprobados solo con revisar lo que ya enviaron: no hay que esperar nada del proveedor.',
+  },
+  {
+    valor: 'documentos',
+    etiqueta: 'Revisión de documentos',
+    ayuda: 'Enviaron documentos que todavía nadie revisó.',
+  },
+  {
+    valor: 'productos',
+    etiqueta: 'Revisión de productos',
+    ayuda: 'Tienen productos esperando revisión de Compras o de Calidad.',
+  },
+  {
+    valor: 'aprobados',
+    etiqueta: 'Aprobados',
+    ayuda: 'Proveedores ya aprobados. Si renuevan un documento o suben un producto, aparece aquí para revisarlo.',
+  },
 ];
 
 /**
@@ -20,32 +50,48 @@ const TURNOS: { valor: Turno; etiqueta: string }[] = [
  */
 export default function PestanaProveedores({
   proveedores,
+  aprobados,
   permisos,
-  conteoTurnos,
   ocupado,
   onFicha,
   onDocumentos,
   onProductos,
 }: {
   proveedores: ProveedorPorAprobar[];
+  aprobados: ProveedorPorAprobar[];
   permisos: PermisosCentro;
-  conteoTurnos: Record<Turno, number>;
   /** Id del proveedor cuya cola se está abriendo. */
   ocupado: number | null;
   onFicha: (proveedor: ProveedorPorAprobar) => void;
   onDocumentos: (proveedor: ProveedorPorAprobar) => void;
   onProductos: (proveedor: ProveedorPorAprobar) => void;
 }) {
-  const [turno, setTurno] = useState<Turno | null>(conteoTurnos.revision > 0 ? 'revision' : null);
+  const conteos = useMemo<Record<Filtro, number>>(
+    () => ({
+      todos: proveedores.length,
+      listos: proveedores.filter((p) => p.turno === 'revision').length,
+      documentos: proveedores.filter(tieneDocumentosPorRevisar).length,
+      productos: proveedores.filter(tieneProductosPorRevisar).length,
+      aprobados: aprobados.length,
+    }),
+    [proveedores, aprobados]
+  );
+  const [filtro, setFiltro] = useState<Filtro>(conteos.listos > 0 ? 'listos' : 'todos');
   const [busqueda, setBusqueda] = useState('');
-  const [soloConPedidos, setSoloConPedidos] = useState(false);
   const [pagina, setPagina] = useState(1);
 
   const filtrados = useMemo(() => {
     const texto = normalizar(busqueda.trim());
-    return proveedores.filter((p) => {
-      if (turno && p.turno !== turno) return false;
-      if (soloConPedidos && p.pedidos_90_dias === 0) return false;
+    const base =
+      filtro === 'aprobados'
+        ? aprobados
+        : proveedores.filter((p) => {
+            if (filtro === 'listos') return p.turno === 'revision';
+            if (filtro === 'documentos') return tieneDocumentosPorRevisar(p);
+            if (filtro === 'productos') return tieneProductosPorRevisar(p);
+            return true;
+          });
+    return base.filter((p) => {
       if (!texto) return true;
       return (
         normalizar(p.proveedor).includes(texto) ||
@@ -53,7 +99,7 @@ export default function PestanaProveedores({
         (p.ruc ?? '').toLowerCase().includes(texto)
       );
     });
-  }, [proveedores, turno, busqueda, soloConPedidos]);
+  }, [proveedores, aprobados, filtro, busqueda]);
 
   const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
   const paginaSegura = Math.min(pagina, totalPaginas);
@@ -67,23 +113,11 @@ export default function PestanaProveedores({
   return (
     <div>
       <div className="flex flex-wrap items-center gap-2 border-b border-brand-900/8 px-4 py-3">
-        <PastillaFiltro activa={turno === null} onClick={() => cambiar(setTurno)(null)} cantidad={proveedores.length}>
-          Todos
-        </PastillaFiltro>
-        {TURNOS.map(({ valor, etiqueta }) => (
-          <PastillaFiltro key={valor} activa={turno === valor} onClick={() => cambiar(setTurno)(valor)} cantidad={conteoTurnos[valor]}>
+        {FILTROS.map(({ valor, etiqueta }) => (
+          <PastillaFiltro key={valor} activa={filtro === valor} onClick={() => cambiar(setFiltro)(valor)} cantidad={conteos[valor]}>
             {etiqueta}
           </PastillaFiltro>
         ))}
-        <label className="ml-1 inline-flex cursor-pointer items-center gap-1.5 text-xs text-brand-900/70">
-          <input
-            type="checkbox"
-            checked={soloConPedidos}
-            onChange={(e) => cambiar(setSoloConPedidos)(e.target.checked)}
-            className="h-3.5 w-3.5 accent-brand-700"
-          />
-          Solo los que ya nos venden
-        </label>
         <BarraBusqueda
           valor={busqueda}
           onCambiar={cambiar(setBusqueda)}
@@ -91,6 +125,10 @@ export default function PestanaProveedores({
           className="ml-auto !max-w-[16rem] !py-1.5"
         />
       </div>
+
+      <p className="border-b border-brand-900/8 bg-brand-900/[0.02] px-4 py-2 text-xs text-brand-900/60">
+        {FILTROS.find((f) => f.valor === filtro)?.ayuda}
+      </p>
 
       {filtrados.length === 0 ? (
         <ListaVacia titulo="Ningún proveedor coincide">Prueba con otro filtro o borra la búsqueda.</ListaVacia>
@@ -130,7 +168,12 @@ export default function PestanaProveedores({
 
                 <div className="min-w-0 pl-9 lg:pl-0">
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {p.alcanzable && p.revisiones_para_aprobar !== null && (
+                    {filtro === 'aprobados' && (
+                      <span className="inline-flex items-center rounded-md bg-emerald-600 px-1.5 py-0.5 text-[11px] font-semibold text-white">
+                        Aprobado
+                      </span>
+                    )}
+                    {filtro !== 'aprobados' && p.alcanzable && p.revisiones_para_aprobar !== null && (
                       <span className="inline-flex items-center rounded-md bg-brand-900 px-1.5 py-0.5 text-[11px] font-semibold text-brand-yellow">
                         {p.revisiones_para_aprobar === 1 ? 'A 1 revisión' : `A ${p.revisiones_para_aprobar} revisiones`}
                       </span>
@@ -139,8 +182,15 @@ export default function PestanaProveedores({
                   </div>
                   <p className="mt-1 text-xs text-brand-900/65">
                     {p.falta_revision.length > 0 && <span className="text-brand-900">{p.falta_revision.join(' · ')}</span>}
-                    {p.falta_revision.length > 0 && p.falta_proveedor.length > 0 && <span className="text-brand-900/30"> — </span>}
-                    {p.falta_proveedor.length > 0 && <span>Del proveedor: {p.falta_proveedor.join(' · ').toLowerCase()}</span>}
+                    {/* Al aprobado no le falta nada para quedar aprobado: solo se
+                        muestra lo que tenga esperando revisión. */}
+                    {filtro === 'aprobados' && p.falta_revision.length === 0 && <span>Nada pendiente de revisión.</span>}
+                    {filtro !== 'aprobados' && p.falta_revision.length > 0 && p.falta_proveedor.length > 0 && (
+                      <span className="text-brand-900/30"> — </span>
+                    )}
+                    {filtro !== 'aprobados' && p.falta_proveedor.length > 0 && (
+                      <span>Del proveedor: {p.falta_proveedor.join(' · ').toLowerCase()}</span>
+                    )}
                   </p>
                 </div>
 
