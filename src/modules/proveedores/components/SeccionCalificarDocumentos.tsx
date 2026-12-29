@@ -12,6 +12,7 @@ import Badge from '../../../shared/components/Badge';
 import Spinner from '../../../shared/components/Spinner';
 import Modal from '../../../shared/components/Modal';
 import { mensajeDeError } from '../../miFicha/utils/mensajeDeError';
+import { leerFecha } from '../../../shared/utils/fecha';
 
 /**
  * Tope del motivo de rechazo de un documento (13-nov-2026, pedido del
@@ -41,7 +42,7 @@ function IconoOjo({ className = '' }: { className?: string }) {
 }
 
 function formateaFecha(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' });
+  return leerFecha(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 /**

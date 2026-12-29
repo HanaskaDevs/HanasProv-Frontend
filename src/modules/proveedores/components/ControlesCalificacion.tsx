@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import Button from '../../../shared/components/Button';
 import Badge from '../../../shared/components/Badge';
+import { leerFecha } from '../../../shared/utils/fecha';
 
 function IconoCheck({ className = '' }: { className?: string }) {
   return (
@@ -20,7 +21,7 @@ function IconoX({ className = '' }: { className?: string }) {
 }
 
 function formateaFecha(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' });
+  return leerFecha(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 interface ControlesCalificacionProps {

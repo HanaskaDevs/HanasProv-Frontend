@@ -6,6 +6,7 @@ import * as auditoriasApi from '../../auditorias/api/auditoriasApi';
 import * as recepcionesApi from '../../auditorias/api/recepcionesApi';
 import TarjetaPlanContingencia from '../../reportes/components/TarjetaPlanContingencia';
 import { nombreVisibleProveedor } from '../../proveedores/types';
+import { leerFecha } from '../../../shared/utils/fecha';
 
 function IconoAuditoria({ className = '' }: { className?: string }) {
   return (
@@ -69,7 +70,7 @@ function colorPorcentaje(porcentaje: number): string {
 
 function formatearFecha(fecha: string | null): string {
   if (!fecha) return '—';
-  const d = new Date(fecha);
+  const d = leerFecha(fecha);
   if (isNaN(d.getTime())) return '—';
   return d.toLocaleDateString('es-EC', { day: '2-digit', month: 'short' });
 }

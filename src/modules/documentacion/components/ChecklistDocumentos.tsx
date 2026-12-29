@@ -16,6 +16,7 @@ import ModalDocumentacionRegistrada from './ModalDocumentacionRegistrada';
 import PanelDatosBancarios from './PanelDatosBancarios';
 import { fechaCaducidadMinima, textoVigenciaMinima } from '../../../shared/utils/vigenciaDocumentos';
 import * as fichaApi from '../../miFicha/api/fichaApi';
+import { leerFecha } from '../../../shared/utils/fecha';
 
 const TAMANO_MAXIMO_MB = 4;
 
@@ -578,7 +579,7 @@ function FilaDocumento({
 }
 
 function formateaFecha(iso: string): string {
-  return new Date(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
+  return leerFecha(iso).toLocaleDateString('es-EC', { day: 'numeric', month: 'long', year: 'numeric' });
 }
 
 function AroProgreso({ porcentaje }: { porcentaje: number }) {

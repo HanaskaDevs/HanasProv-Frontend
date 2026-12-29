@@ -2,10 +2,11 @@ import { useMutation } from '@tanstack/react-query';
 import * as pedidosApi from '../api/pedidosApi';
 import type { PedidoCompra } from '../types';
 import Spinner from '../../../shared/components/Spinner';
+import { leerFecha } from '../../../shared/utils/fecha';
 
 function formatearFecha(fecha: string | null): string {
     if (!fecha) return '—';
-    const d = new Date(fecha);
+    const d = leerFecha(fecha);
     if (isNaN(d.getTime())) return '—';
     return d.toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric' });
 }

@@ -1,7 +1,8 @@
 import type { ImpactoProveedor, Reclamo } from '../types';
+import { leerFecha } from '../../../shared/utils/fecha';
 
 function formatearFecha(fecha: string): string {
-    const d = new Date(fecha);
+    const d = leerFecha(fecha);
     if (isNaN(d.getTime())) return '—';
     return d.toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric' });
 }

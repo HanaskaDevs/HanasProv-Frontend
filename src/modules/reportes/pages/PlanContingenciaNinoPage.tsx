@@ -9,6 +9,7 @@ import ModalVisorPdf from '../../proveedores/components/ModalVisorPdf';
 import { obtenerUrlVisorDocumento } from '../../proveedores/api/proveedoresApi';
 import { obtenerPlanContingenciaNino, type ProveedorPlanContingencia } from '../api/reportesApi';
 import { nombreVisibleProveedor } from '../../proveedores/types';
+import { leerFecha } from '../../../shared/utils/fecha';
 
 const COLOR_ESTADO: Record<string, string> = {
   Aspirante: 'bg-amber-50 text-amber-700',
@@ -19,7 +20,7 @@ const COLOR_ESTADO: Record<string, string> = {
 
 function formatearFecha(iso: string | null | undefined): string {
   if (!iso) return '—';
-  const fecha = new Date(iso);
+  const fecha = leerFecha(iso);
   if (isNaN(fecha.getTime())) return '—';
   return fecha.toLocaleDateString('es-EC', { day: '2-digit', month: 'short', year: 'numeric' });
 }
